@@ -4988,26 +4988,13 @@ async def create_link_handler(
         raise HTTPException(status_code = status.HTTP_500_INTERNAL_SERVER_ERROR,detail = "Server error")
 
 @app.get("/share/{link_id}",dependencies=[Depends(safe_get)])
-@limiter.limit("20/minute")
+@limiter.limit("60/minute")
 async def share_get_chat_by_link_handler(
     request:Request,
-    link_id:str,
-    user_data:dict = Depends(get_current_user)
+    link_id:str
 ):
-
+    """A shared chat, read only. Open to everyone who has the link, no account needed."""
     try:
-        user_id = user_data["user_id"]
-        ban_info = await get_ban_info(
-            user_id = user_id
-        )
-    
-        if ban_info is not None:
-            if ban_info["unban_date"] > datetime.now().date():
-                raise HTTPException(status_code = status.HTTP_403_FORBIDDEN,detail = "Access denied")
-            else:
-                await unban_user(
-                    user_id = user_id
-                )
         chat_id = await get_chat_id_by_link(
             link_id = link_id
         )

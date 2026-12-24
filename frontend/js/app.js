@@ -6,7 +6,6 @@ import { renderApp, clearChatsCache } from "./chat.js";
 import { renderLanding } from "./landing.js";
 import { resetAppearance, cachePerks } from "./appearance.js";
 import { renderSharedChat, SHARE_PARAM } from "./share.js";
-import { toast } from "./dom.js";
 import { renderLegal, LEGAL_ROUTES } from "./legal.js";
 import { renderBanned } from "./ban.js";
 
@@ -19,8 +18,7 @@ function start() {
   cleanup = null;
   scrollTo(0, 0);
 
-  // ?share=<link_id>: a read-only shared chat. Viewing needs an account, so guests sign in first
-  // and land back on the shared chat (the parameter stays in the URL through the login).
+  // ?share=<link_id>: a read-only shared chat, open to everyone who has the link.
   // #offer, #privacy, #refund: legal documents, open for everyone (signed in or not).
   const legal = location.hash.slice(1);
   onLegal = LEGAL_ROUTES.has(legal);
@@ -31,12 +29,7 @@ function start() {
 
   const shareId = new URLSearchParams(location.search).get(SHARE_PARAM);
   if (shareId) {
-    if (tokens.access || tokens.refresh) {
-      cleanup = renderSharedChat(root, shareId, { onExit: leaveShare });
-    } else {
-      renderLogin(root, start, { mode: "login", onBack: leaveShare });
-      toast("Sign in to view the shared chat.", "info");
-    }
+    cleanup = renderSharedChat(root, shareId, { onExit: leaveShare, onSignup: signedIn() ? null : () => leaveShare("#signup") });
     return;
   }
 
@@ -102,8 +95,8 @@ function leaveLegal() {
   start();
 }
 
-function leaveShare() {
-  history.replaceState(null, "", location.pathname);
+function leaveShare(hash = "") {
+  history.replaceState(null, "", location.pathname + hash);
   start();
 }
 

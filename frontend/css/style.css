@@ -1910,6 +1910,8 @@ textarea.improving {
 .shared-thread { padding-bottom: 40px; }
 .shared-notice { padding-top: 14vh; }
 .shared-foot { text-align: center; margin: 12px 0 0; }
+.shared-cta { margin: 20px 0 0; padding: 20px; border: 1px solid var(--border); border-radius: 16px; background: var(--bg-soft); text-align: center; }
+.shared-cta p { margin: 4px 0 14px; }
 @media (max-width: 640px) { .shared-head { padding: 10px 12px; } .shared-badge { display: none; } }
 
 /* ---------- legal documents ---------- */

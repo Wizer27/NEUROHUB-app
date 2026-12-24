@@ -58,22 +58,30 @@ export function shareChatModal(chatId) {
         h("span", { class: "share-explain-icon", "aria-hidden": "true" }, icon("external")),
         h("div", {},
           h("strong", {}, "Read-only link"),
-          h("p", { class: "muted small" }, "Anyone with the link and a Veora account can read this chat, but can't write in it. Messages you add later will be visible too."))),
+          h("p", { class: "muted small" }, "Anyone with the link can read this chat, even without an account, but can't write in it. Messages you add later will be visible too."))),
       h("div", { class: "row share-row" }, field, copyBtn),
       status,
       h("div", { class: "row end" }, stopBtn, nativeBtn, h("button", { class: "btn ghost", type: "button", onclick: () => close() }, "Done")));
   });
 }
 
-/** Read-only page for ?share=<link_id>. onExit() goes to the user's own chats. */
-export function renderSharedChat(root, linkId, { onExit }) {
+/**
+ * Read-only page for ?share=<link_id>. onExit() goes to the user's own chats (or the landing page).
+ * onSignup is set for guests only: they see an invitation to create an account.
+ */
+export function renderSharedChat(root, linkId, { onExit, onSignup }) {
+  // A private conversation someone passed on by link shouldn't end up in search results.
+  const noindex = h("meta", { name: "robots", content: "noindex" });
+  document.head.append(noindex);
   const thread = h("div", { class: "thread shared-thread" }, sharedSkeleton());
   const page = h("div", { class: "shared-page" },
     h("header", { class: "shared-head" },
       h("div", { class: "brand small" }, h("img", { src: "logo.svg", alt: "", width: "28", height: "28" }), h("span", {}, "Veora")),
       h("span", { class: "shared-badge" }, "Read only"),
       h("span", { class: "grow" }),
-      h("button", { class: "btn", type: "button", onclick: onExit }, "Open my chats")),
+      onSignup
+        ? h("button", { class: "btn primary", type: "button", onclick: onSignup }, "Start free")
+        : h("button", { class: "btn", type: "button", onclick: () => onExit() }, "Open my chats")),
     h("main", { class: "shared-scroll" }, thread));
   root.replaceChildren(page);
 
@@ -91,7 +99,7 @@ export function renderSharedChat(root, linkId, { onExit }) {
       h("div", { class: "welcome-logo" }, h("img", { src: "logo.svg", alt: "", width: "64", height: "64" })),
       h("h1", {}, title),
       h("p", { class: "muted" }, text),
-      h("button", { class: "btn primary", type: "button", onclick: onExit }, "Go to Veora")));
+      h("button", { class: "btn primary", type: "button", onclick: () => onExit() }, "Go to Veora")));
   }
 
   api.share(linkId).then((res) => {
@@ -106,13 +114,16 @@ export function renderSharedChat(root, linkId, { onExit }) {
     }
     thread.replaceChildren(
       ...messages.map(renderShared),
-      h("p", { class: "shared-foot muted small" }, "Shared from Veora · read only"));
+      h("p", { class: "shared-foot muted small" }, "Shared from Veora · read only"),
+      ...(onSignup ? [h("div", { class: "shared-cta" },
+        h("strong", {}, "Ask your own question"),
+        h("p", { class: "muted small" }, "ChatGPT, Claude, Gemini and other models in one chat. Free credits every day."),
+        h("button", { class: "btn primary", type: "button", onclick: onSignup }, "Start free"))] : []));
   }).catch((e) => {
-    if (e.status === 401) return;   // the session ended; api.js already sent the user to sign in
     notice("Couldn't open the chat", errorText(e));
   });
 
-  return () => page.remove();
+  return () => { page.remove(); noindex.remove(); };
 }
 
 function fadeImg(src, alt) {
