@@ -520,6 +520,43 @@ tts_models = {
 
 MAX_TTS_CHARS = 3000
 
+# Voice chat: the user talks, the answer is spoken sentence by sentence and both land in the chat as text.
+# "plus": the voice needs one of VOICE_CHAT_PLANS. "chars": characters of speech one daily credit
+# (~$0.0024, see MODEL_CREDITS) pays for. Gemini is billed by audio length (~25 tokens a second, ~14
+# characters a second) and Google doubles its price on 2027-01-01, which is already counted in here.
+# Mirrored in frontend/js/voice-chat.js.
+VOICE_CHAT_PLANS = ["plus", "premium", "max", "elite"]
+VOICE_CHAT_VOICES = {
+    "aoede": {"model": "google/gemini-3.8-flash-lite-tts", "voice": "Aoede", "plus": False, "chars": 110, **GEMINI_PCM},
+    "charon": {"model": "google/gemini-3.8-flash-lite-tts", "voice": "Charon", "plus": False, "chars": 110, **GEMINI_PCM},
+    "kore": {"model": "google/gemini-3.8-flash-tts", "voice": "Kore", "plus": True, "chars": 75, **GEMINI_PCM},
+    "puck": {"model": "google/gemini-3.8-flash-tts", "voice": "Puck", "plus": True, "chars": 75, **GEMINI_PCM},
+    "eve": {"model": "x-ai/grok-voice-tts-1.0", "voice": "eve", "plus": True, "chars": 150},
+    "ara": {"model": "x-ai/grok-voice-tts-1.0", "voice": "ara", "plus": True, "chars": 150},
+    "rex": {"model": "x-ai/grok-voice-tts-1.0", "voice": "rex", "plus": True, "chars": 150},
+    "leo": {"model": "x-ai/grok-voice-tts-1.0", "voice": "leo", "plus": True, "chars": 150},
+}
+VOICE_CHAT_MAX_CHARS = 600     # per request: the page sends a sentence or two at a time
+# Answers when the user is on Auto or on a model paid with Pro requests: a talk is many short turns,
+# so it needs a quick, cheap model and shouldn't burn the monthly Pro requests.
+VOICE_CHAT_MODEL = HELPER_MODEL
+VOICE_CHAT_PREVIEW = {
+    "ru": "Привет! Я голос Веоры. Спросите меня о чём угодно.",
+    "en": "Hi! I'm a voice of Veora. Ask me anything.",
+}
+VOICE_CHAT_RULES = """
+====================
+VOICE CONVERSATION:
+The user is talking to you and your answer will be read out loud. These rules override the style rules above.
+- Talk like a person in a live conversation: usually one to three short sentences. Go longer only when asked to.
+- Plain speech only: no markdown, lists, headings, tables, code, links or emoji.
+- Write numbers, units and abbreviations the way they are said.
+- The user's words come from speech recognition: guess the meaning of misheard words from the context.
+====================
+
+ANSWER:
+"""
+
 # Models for the user's own (cloned) voices.
 #  - "openrouter": stateless cloning, the sample (and its transcript) is sent with every request.
 #  - "elevenlabs": the sample is cloned once into an ElevenLabs Instant Voice Clone, then reused.

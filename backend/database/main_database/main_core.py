@@ -522,6 +522,21 @@ async def minus_requests(user_id:str, amount:int):
                 logger.exception("MAIN SQL Error")
 
 
+async def take_requests(user_id:str, amount:int) -> bool:
+    """Takes `amount` daily credits in one step; False when the user doesn't have enough."""
+    async with AsyncSession(async_engine) as conn:
+        async with conn.begin():
+            try:
+                res = await conn.execute(main_table.update().where(
+                    main_table.c.user_id == user_id,
+                    main_table.c.requests >= amount
+                ).values(requests = main_table.c.requests - amount))
+                return res.rowcount > 0
+            except Exception:
+                logger.exception("MAIN SQL Error")
+                return False
+
+
 async def minus_one_req(user_id:str):
     user = await get_user_state(user_id)
 

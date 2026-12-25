@@ -27,6 +27,7 @@ import { handleBillingReturn, openPlans, openOffer, promoBanner } from "./billin
 import { PACKS, refreshPacks } from "./plans.js";
 import { offerInstall } from "./pwa.js";
 import { createVoiceInput } from "./voice-input.js";
+import { openVoiceChat } from "./voice-chat.js";
 import { gptEditor, gptAvatar } from "./gpts.js";
 import { compareBlock, updateCompare, compareReveal } from "./compare.js";
 import { saveButton } from "./save.js";
@@ -371,10 +372,15 @@ export function renderApp(root, logout) {
   }
   renderWebBtn();
   const sendBtn = h("button", { class: "send-btn", type: "submit", "aria-label": "Send" }, icon("send"));
+  // Takes the place of the send button while there's nothing to send (see .voice-chat-btn in style.css).
+  const voiceChatBtn = h("button", {
+    class: "voice-chat-btn", type: "button", "aria-label": "Talk to Veora", title: "Talk to Veora",
+    onclick: () => openVoiceChat({ ask: askByVoice, getProfile: () => state.profile, onUpgrade: () => openPlans(state.profile) }),
+  }, h("span"), h("span"), h("span"), h("span"));
   const composer = h("form", { class: "composer", onsubmit: (e) => { e.preventDefault(); send(); } },
     previews,
     h("div", { class: "composer-row" },
-      attachBtn, webBtn, textarea, fileInput, sendBtn),
+      attachBtn, webBtn, textarea, fileInput, sendBtn, voiceChatBtn),
   );
   const quota = h("div", { class: "quota" });
   const gptBar = h("div", { class: "gpt-bar", hidden: true });
@@ -1618,6 +1624,47 @@ export function renderApp(root, logout) {
     renderThread();
     setSending(false);
     await afterSend(knownChats);
+  }
+
+  // One turn of the voice chat: a normal pair of messages, and the text of the answer goes to onDelta as it comes.
+  let voiceTurn = Promise.resolve();
+  function askByVoice(text, onDelta) {
+    // An interrupted answer still finishes in the chat, and a new chat gets its id then: go one by one.
+    const turn = voiceTurn.then(() => voiceMessage(text, onDelta));
+    voiceTurn = turn.then((settled) => settled.saved, () => {});
+    return turn;
+  }
+  async function voiceMessage(text, onDelta) {
+    if (state.sending) throw new Error("Wait for the current answer to finish.");
+    for (const m of state.messages) if (m.compare?.ready && !m.compare.resolved) pickCompare(m, null);
+    setSending(true);
+    const knownChats = new Set(state.chats.map(([id]) => id));
+    const reply = { role: "assistant", pending: true, fresh: true, ask: { text, files: [] }, pendingLabel: "Thinking" };
+    state.messages.push({ role: "user", text, images: [], videos: [], files: [], fresh: true }, reply);
+    renderThread();
+    let failed = null;
+    try {
+      const res = await api.askVoiceChat(state.chatId, text, (piece) => {
+        reply.text = (reply.text || "") + piece;
+        reply.pending = false;
+        reply.streaming = true;
+        renderStreaming(reply);
+        onDelta(piece);
+      });
+      if (res?.streamed) reply.model = res.model;
+      else applyReply(reply, res);
+      if (reply.error) failed = new Error(reply.error);
+    } catch (e) {
+      reply.error = errorText(e);
+      failed = e;
+    }
+    reply.streaming = false;
+    reply.pending = false;
+    renderThread();
+    setSending(false);
+    const saved = afterSend(knownChats).catch(() => {});
+    if (failed) { await saved; throw failed; }
+    return { saved };
   }
 
   // Videos live in the video studio: one tap takes the request (and its photo) there.

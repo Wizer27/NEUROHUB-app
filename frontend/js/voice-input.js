@@ -24,8 +24,8 @@ const CLOSE = () => svg(["M6 6l12 12", "M18 6L6 18"]);
 const formatTime = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 /**
- * ChatGPT-style dictation: a mic button that records, shows a live waveform and timer over the
- * composer, then transcribes through /voice_to_text and hands the text to onText.
+ * ChatGPT-style dictation: a mic button that records, shows a live waveform and timer in place of the
+ * composer's input row (Enter finishes, Esc cancels), then transcribes through /voice_to_text and hands the text to onText.
  */
 export function createVoiceInput({ composer, onText }) {
   let stream = null;
@@ -36,22 +36,27 @@ export function createVoiceInput({ composer, onText }) {
   let timer = 0;
   let startedAt = 0;
   let cancelled = false;
+  let job = 0;             // the transcription being waited for; canceling it makes its answer stale
+  let transcribing = false;
 
   const button = h("button", {
     class: "icon-btn mic-btn", type: "button", "aria-label": "Dictate a message", title: "Dictate",
     onclick: () => start(),
   }, MIC());
 
-  const bars = Array.from({ length: 40 }, () => h("span"));
+  const bars = Array.from({ length: 130 }, () => h("span"));
   const time = h("span", { class: "dict-time" }, "0:00");
-  const status = h("span", { class: "dict-status" });
+  const status = h("span", { class: "dict-status", role: "status" });
   const cancelBtn = h("button", { class: "icon-btn dict-cancel", type: "button", "aria-label": "Cancel recording", title: "Cancel", onclick: () => stop(true) }, CLOSE());
   const doneBtn = h("button", { class: "dict-done", type: "button", "aria-label": "Finish and transcribe", title: "Done", onclick: () => stop(false) }, CHECK());
-  const bar = h("div", { class: "dictation", role: "status", "aria-live": "polite" },
+  // On the document: Esc works wherever the focus is while the bar is open.
+  const onKey = (e) => { if (e.key === "Escape") { e.preventDefault(); stop(true); } };
+  const bar = h("div", { class: "dictation", role: "group", "aria-label": "Dictate a message" },
     cancelBtn,
     h("span", { class: "dict-dot", "aria-hidden": "true" }),
+    time, status,
     h("div", { class: "dict-wave", "aria-hidden": "true" }, bars),
-    status, time, doneBtn);
+    doneBtn);
 
   async function start() {
     if (recorder) return;
@@ -77,7 +82,10 @@ export function createVoiceInput({ composer, onText }) {
     status.textContent = "";
     time.textContent = "0:00";
     doneBtn.disabled = false;
+    bars.forEach((b) => b.style.removeProperty("--v"));
     composer.append(bar);
+    document.addEventListener("keydown", onKey);
+    doneBtn.focus({ preventScroll: true });
     startMeter();
     timer = setInterval(() => {
       const sec = (performance.now() - startedAt) / 1000;
@@ -87,6 +95,7 @@ export function createVoiceInput({ composer, onText }) {
   }
 
   function stop(cancel) {
+    if (transcribing && cancel) { job++; close(); return; }
     if (!recorder) return;
     cancelled = cancel;
     clearInterval(timer);
@@ -105,18 +114,25 @@ export function createVoiceInput({ composer, onText }) {
     status.textContent = "Transcribing…";
     bar.classList.add("busy");
     doneBtn.disabled = true;
+    cancelBtn.focus({ preventScroll: true });
+    transcribing = true;
+    const run = ++job;
     try {
       const wav = await toWav(new Blob(chunks, { type }));
       const res = await api.voiceToText(new File([wav], "dictation.wav", { type: "audio/wav" }));
+      if (run !== job) return;
       const text = (res?.result || "").trim();
       if (text) onText(text); else toast("Couldn't hear anything. Try again a bit closer to the mic.", "info");
     } catch (e) {
+      if (run !== job) return;
       toast(errorText(e));
     }
     close();
   }
 
   function close() {
+    transcribing = false;
+    document.removeEventListener("keydown", onKey);
     bar.classList.remove("busy");
     bar.remove();
     composer.classList.remove("dictating");
@@ -168,6 +184,11 @@ async function toWav(blob) {
   } finally {
     decodeCtx.close().catch(() => {});
   }
+  return bufferToWav(decoded);
+}
+
+/** An AudioBuffer (any rate, any channels) as a small WAV file for /voice_to_text. */
+export async function bufferToWav(decoded) {
   const length = Math.ceil(Math.min(decoded.duration, MAX_SECONDS) * SAMPLE_RATE);
   const offline = new OfflineAudioContext(1, length, SAMPLE_RATE);
   const source = offline.createBufferSource();

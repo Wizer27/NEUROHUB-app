@@ -1347,38 +1347,42 @@ html.theme-anim, html.theme-anim *, html.theme-anim *::before, html.theme-anim *
 
 /* ---------- dictation ---------- */
 .mic-btn .icon { width: 19px; height: 19px; }
-.composer.dictating .composer-row, .composer.dictating .previews { visibility: hidden; }
-.dictation {
-  position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 0 8px;
-  border-radius: inherit; background: var(--bg-elev); animation: fade-in-soft .2s ease both;
+/* The recording bar takes the place of the input row, so the composer keeps its size and position. */
+.composer.dictating .composer-row { display: none; }
+.dictation { display: flex; align-items: center; gap: 10px; min-height: 38px; animation: fade-in-soft .2s ease both; }
+.dict-cancel { flex: none; border-radius: 50%; }
+.dict-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--danger); animation: dict-pulse 1.4s ease-in-out infinite; }
+@keyframes dict-pulse { 50% { opacity: .3; } }
+.dict-time { flex: none; min-width: 34px; font-size: 14px; font-weight: 500; color: var(--text); font-variant-numeric: tabular-nums; }
+.dict-wave {
+  flex: 1; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 3px; height: 28px; overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 56px); mask-image: linear-gradient(to right, transparent, #000 56px);
 }
-.dict-dot { width: 10px; height: 10px; flex: none; border-radius: 50%; background: #ef4444; animation: dict-pulse 1.2s ease-in-out infinite; }
-@keyframes dict-pulse { 50% { opacity: .35; transform: scale(.8); } }
-.dict-wave { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 3px; height: 28px; overflow: hidden; }
 .dict-wave span {
   --v: .08;
   flex: 0 0 3px; height: calc(var(--v) * 100%); min-height: 3px; border-radius: 2px;
   background: var(--accent); transition: height .08s linear;
 }
-.dict-time { flex: none; min-width: 36px; font-size: 13px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
-.dict-status { flex: none; font-size: 13px; font-weight: 500; color: var(--muted); }
+.dict-status { flex: none; font-size: 14px; font-weight: 500; color: var(--muted); }
 .dict-status:empty { display: none; }
 .dict-done {
-  display: grid; place-items: center; width: 36px; height: 36px; flex: none; border: 0; border-radius: 50%;
-  background: var(--accent); color: var(--accent-text);
-  transition: transform .2s cubic-bezier(.3, 1.6, .5, 1);
+  position: relative; display: grid; place-items: center; width: 36px; height: 36px; flex: none; padding: 0; border: 0; border-radius: 50%;
+  background: var(--accent); color: var(--accent-text); transition: opacity .15s, transform .15s;
 }
-.dict-done:hover:not(:disabled) { transform: scale(1.07); }
+.dict-done:hover:not(:disabled) { opacity: .86; }
+.dict-done:active:not(:disabled) { transform: scale(.95); }
 .dict-done .icon { width: 18px; height: 18px; }
-.dictation.busy .dict-wave { opacity: .35; }
-.dictation.busy .dict-dot { background: var(--accent); }
-.dictation.busy .dict-time, .dictation.busy .dict-cancel { display: none; }
-.dictation.busy .dict-done { opacity: .6; }
-.dictation.busy .dict-status {
-  background: linear-gradient(90deg, var(--muted) 35%, var(--text) 50%, var(--muted) 65%); background-size: 250% 100%;
-  -webkit-background-clip: text; background-clip: text; color: transparent; animation: text-shimmer 2s linear infinite;
+
+/* Transcribing: the recorded wave stays, dimmed, and the button turns into a spinner. */
+.dictation.busy .dict-dot, .dictation.busy .dict-time, .dictation.busy .dict-done .icon { display: none; }
+.dictation.busy .dict-wave { opacity: .3; }
+.dictation.busy .dict-done { background: var(--bg-soft); cursor: default; }
+.dictation.busy .dict-done::after {
+  content: ""; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--border); border-top-color: var(--accent);
+  animation: dict-spin .8s linear infinite;
 }
-@media (prefers-reduced-motion: reduce) { .dict-dot, .dictation.busy .dict-status { animation: none; } }
+@keyframes dict-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .dict-dot, .dictation { animation: none; } .dictation.busy .dict-done::after { animation-duration: 2s; } }
 
 /* PLUS-only models for free accounts */
 .model-option.locked .model-option-name, .model-option.locked .model-mark { opacity: .55; }
@@ -2783,3 +2787,78 @@ button.promo-banner:hover { background: color-mix(in srgb, var(--accent) 16%, va
 }
 /* While the three answers are on screen the block has its own badge: no avatar or model line next to it. */
 .msg:has(> .msg-body > .cmp) > .avatar, .msg-body:has(> .cmp) > .msg-model { display: none; }
+
+/* ---------- voice chat ---------- */
+/* In the composer it stands where the send button is, until there's something to send. */
+.voice-chat-btn {
+  display: none; align-items: center; justify-content: center; gap: 2.5px; width: 36px; height: 36px; flex: none; padding: 0;
+  border: 0; border-radius: 50%; background: var(--accent); color: var(--accent-text); transition: opacity .15s, transform .15s;
+}
+.voice-chat-btn span { width: 2.5px; height: 8px; border-radius: 2px; background: currentColor; transition: height .2s; }
+.voice-chat-btn span:nth-child(2) { height: 16px; }
+.voice-chat-btn span:nth-child(3) { height: 11px; }
+.voice-chat-btn span:nth-child(4) { height: 6px; }
+.voice-chat-btn:hover { opacity: .86; }
+.voice-chat-btn:active { transform: scale(.95); }
+@supports selector(:has(a)) {
+  .composer:not(.has-text, .busy):not(:has(.previews > *)) .send-btn { display: none; }
+  .composer:not(.has-text, .busy):not(:has(.previews > *)) .voice-chat-btn { display: flex; }
+}
+@supports not selector(:has(a)) { .voice-chat-btn { display: flex; } }
+
+.voice-chat {
+  position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; align-items: center; outline: none;
+  padding: calc(24px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom)); background: var(--bg); animation: fade-in-soft .25s ease both;
+}
+.voice-chat [hidden] { display: none; }
+.vc-stage { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity .2s; }
+.vc-orb { width: min(340px, 82vw, 46vh); aspect-ratio: 1; flex: none; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.vc-orb:focus-visible { outline: 2px solid var(--accent); outline-offset: -20px; }
+.vc-orb-art, .vc-canvas { display: block; width: 100%; height: 100%; }
+.vc-orb-art.plain { --level: 0; display: grid; place-items: center; }
+.vc-orb-art.plain::before {
+  content: ""; width: 66%; height: 66%; border-radius: 50%; transform: scale(calc(1 + var(--level) * .2));
+  background: radial-gradient(circle at 38% 30%, #f4f2ff, #a99cf5 45%, #5b4fc4);
+}
+.vc-status { margin: 12px 0 0; min-height: 1.5em; max-width: 440px; text-align: center; font-size: 15px; color: var(--muted); }
+.vc-caption {
+  margin: 10px 0 14px; width: 100%; max-width: 560px; height: 4.5em; text-align: center; font-size: 17px; line-height: 1.5; color: var(--text);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere;
+}
+.vc-controls { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.vc-round {
+  display: grid; place-items: center; width: 56px; height: 56px; flex: none; padding: 0; border: 0; border-radius: 50%;
+  background: var(--bg-soft); color: var(--text); transition: background .15s, transform .15s;
+}
+.vc-round .icon { width: 22px; height: 22px; }
+.vc-round:hover { background: color-mix(in srgb, var(--text) 14%, var(--bg-soft)); }
+.vc-round:active { transform: scale(.95); }
+.vc-round.off { position: relative; background: color-mix(in srgb, var(--danger) 18%, transparent); color: var(--danger); }
+.vc-round.off::after { content: ""; position: absolute; width: 2px; height: 26px; border-radius: 2px; background: currentColor; transform: rotate(-45deg); }
+.vc-voice-btn {
+  display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 116px; height: 44px; padding: 0 16px; border: 1px solid var(--border);
+  border-radius: 999px; background: transparent; color: var(--text); font-weight: 500;
+}
+.vc-voice-btn:hover { background: var(--bg-soft); }
+.vc-voice-btn .icon { width: 16px; height: 16px; transition: rotate .2s; }
+.voice-chat.choosing .vc-voice-btn .icon { rotate: 180deg; }
+.voice-chat.choosing .vc-stage { opacity: .25; }
+.vc-voices {
+  position: absolute; left: 50%; bottom: calc(100px + env(safe-area-inset-bottom)); translate: -50% 0; width: min(380px, calc(100vw - 24px)); max-height: calc(100% - 130px);
+  overflow-y: auto; padding: 10px; border: 1px solid var(--border); border-radius: 20px; background: var(--bg-elev); box-shadow: 0 16px 48px rgb(0 0 0 / .28);
+  animation: fade-in-soft .15s ease both;
+}
+.vc-voices h2 { margin: 6px 8px 8px; font-size: 16px; }
+.vc-voice { display: flex; align-items: center; gap: 4px; border-radius: 12px; }
+.vc-voice.selected { background: var(--bg-soft); }
+.vc-sample { display: grid; place-items: center; width: 40px; height: 40px; margin-left: 6px; flex: none; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+.vc-sample:hover, .vc-sample.on { background: color-mix(in srgb, var(--accent) 26%, transparent); }
+.vc-sample .icon { width: 17px; height: 17px; }
+.vc-pick { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px 9px 8px; border: 0; border-radius: 12px; background: none; color: var(--text); text-align: left; }
+.vc-pick:hover { background: var(--bg-soft); }
+.vc-pick-text { min-width: 0; display: grid; gap: 1px; }
+.vc-pick > .icon { width: 18px; height: 18px; flex: none; color: var(--accent); }
+.vc-lock { display: inline-flex; align-items: center; gap: 4px; flex: none; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+.vc-lock .icon { width: 12px; height: 12px; }
+@media (max-height: 560px) { .vc-caption { height: 1.5em; -webkit-line-clamp: 1; margin: 4px 0; } .vc-orb { width: 38vh; } }
+@media (prefers-reduced-motion: reduce) { .voice-chat, .vc-voices { animation: none; } }

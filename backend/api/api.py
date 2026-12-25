@@ -1,7 +1,7 @@
 import math
 from fastapi import Depends,HTTPException,Request,FastAPI,Header,status,File,UploadFile,Form
 from fastapi.middleware.httpsredirect import HTTPSRedirectMiddleware
-from fastapi.responses import StreamingResponse,HTMLResponse
+from fastapi.responses import StreamingResponse,HTMLResponse,Response
 from pydantic import BaseModel,EmailStr,Field
 import uvicorn
 import json
@@ -21,7 +21,7 @@ import logging
 from google.oauth2 import id_token
 from google.auth.transport import requests as google_requests
 from backend.api.auth import create_access_token,create_refresh_token
-from backend.database.main_database.main_core import create_user,subscribe,unsubscribe,minus_one_req,minus_one_req_nano,profile,get_user_data_for_jwt,get_user_state,get_user_email_by_user_id,get_user_avatar_and_name,renew_sub,refil_all_requests,update_user_avatar,get_user_profile_pict_url,change_name,get_user_plan,minus_one_video,plus_one_video,take_video_credits,refund_video_credits,take_premium_requests,refund_premium_requests,minus_requests,add_bonus,set_referrer,count_referrals,referral_code,migrate_table as migrate_main_table
+from backend.database.main_database.main_core import create_user,subscribe,unsubscribe,minus_one_req,minus_one_req_nano,profile,get_user_data_for_jwt,get_user_state,get_user_email_by_user_id,get_user_avatar_and_name,renew_sub,refil_all_requests,update_user_avatar,get_user_profile_pict_url,change_name,get_user_plan,minus_one_video,plus_one_video,take_video_credits,refund_video_credits,take_premium_requests,refund_premium_requests,minus_requests,take_requests,add_bonus,set_referrer,count_referrals,referral_code,migrate_table as migrate_main_table
 from backend.database.jwt_database.jwt_core import create_refresh_token_db,get_user_refresh_token,update_refresh_token,delete_jwt_tokens
 from backend.database.email_code_db.email_core import create_code,check_code
 from backend.database.chats_database.chats_core import create_chat,delete_chat,get_user_chats,update_chat_last_message_date,get_chats_order,add_chat_to_folder,get_folder_chats,delete_folder,delete_chat_from_folder,update_chat_name,get_chat_name,pin_unpin_chat,get_pinned_chats_order
@@ -57,6 +57,7 @@ from backend.api.images_util import to_model_format,fit_for_video,sniff_image_ty
 from backend.api.config import MODEL_SUCCESSORS,HELPER_MODEL,PLAN_PRICES_RUB,PLAN_PRICES_YEAR_RUB,PLAN_YEAR_DAYS,PLAN_TITLES,RENEWAL_RETRIES,REASONING_MODELS,WEB_SEARCH_RESULTS,WEB_SEARCH_CREDITS,WEB_SEARCH_PLANS,WEB_SEARCH_MODELS,WATERMARK_PLANS
 from backend.api.watermark import add_watermark,mark_layer_png
 from backend.api.file_text import extract_text,extension,UnsupportedFile,DOC_EXTENSIONS
+from backend.api.config import VOICE_CHAT_VOICES,VOICE_CHAT_PLANS,VOICE_CHAT_MODEL,VOICE_CHAT_RULES,VOICE_CHAT_PREVIEW,VOICE_CHAT_MAX_CHARS
 from backend.api.config import MAX_DOCS,MAX_DOC_SIZE,MAX_DOC_CHARS,DOC_CREDITS
 from backend.api import notify
 from backend.database.notify_db.notify_core import migrate_notify_tables,get_notify_settings,update_notify_settings
@@ -2351,9 +2352,10 @@ async def eleven_delete_voice(eleven_voice_id:str) -> None:
                 raise Exception(f"ElevenLabs delete error: {await response.text()}")
 
 
-async def text_to_speech(text:str, tts_model:str, reference_url:str | None = None,
+async def text_to_speech(text:str, tts_model:str | dict, reference_url:str | None = None,
                          transcript:str | None = None, clone_model:str | None = None) -> tuple[bytes, str, str]:
     """Returns (audio bytes, file extension, content type).
+    tts_model: a key of tts_models, or an entry of VOICE_CHAT_VOICES itself.
     With reference_url the text is spoken in the cloned voice from that sample (OpenRouter models)."""
     if reference_url:
         settings = {}
@@ -2369,7 +2371,7 @@ async def text_to_speech(text:str, tts_model:str, reference_url:str | None = Non
             "input_references": references
         }
     else:
-        settings = tts_models[tts_model]
+        settings = tts_model if isinstance(tts_model, dict) else tts_models[tts_model]
         audio_format = settings.get("format", "mp3")
         payload = {
             "model": settings["model"],
@@ -2443,6 +2445,7 @@ class AskText(BaseModel):
     voice_model:Optional[str] = None   # key of CLONE_MODELS for voice_id (see /voices/models)
     web_search:Optional[bool] = False  # let the model search the web (costs WEB_SEARCH_CREDITS extra)
     files:Optional[List[AttachedFile]] = None   # text of attached documents from /files/read
+    voice_chat:Optional[bool] = False  # a spoken conversation: short plain answers from a quick model (see VOICE_CHAT_*)
     stream:Optional[bool] = False      # text answers come as server-sent events: {"delta"}… then {"done"} or {"error"}
 
 @app.post("/ask_text")
@@ -2523,7 +2526,11 @@ async def ask_text_handler(request:Request,req:AskText,user_data_jwt:dict = Depe
         if not paid and not free_model_allowed(user_model):
             user_model = "auto"
         # Web search is a perk of the top plans; Auto then picks among the cheap models it works with.
-        web_search = bool(req.web_search) and has_web_search(user_data) and not req.voice_id
+        web_search = bool(req.web_search) and has_web_search(user_data) and not req.voice_id and not req.voice_chat
+        if req.voice_chat:
+            promt += VOICE_CHAT_RULES
+            if user_model == "auto" or user_model not in models or user_model in expensive_models or "thinking" in user_model:
+                user_model = VOICE_CHAT_MODEL
         picked_by_auto = user_model == "auto"
         if user_model == "auto":
             user_model = await pick_auto_model(req.request or "", False, paid, WEB_SEARCH_MODELS if web_search else None)
@@ -2760,7 +2767,7 @@ async def ask_text_handler(request:Request,req:AskText,user_data_jwt:dict = Depe
                 await reset_streak(user_id = user_id)
 
         # Now and then a question gets three answers side by side (see COMPARE_* in config.py).
-        if (req.stream and not web_search and COMPARE_ENABLED and not req.files and user_model in models
+        if (req.stream and not web_search and not req.voice_chat and COMPARE_ENABLED and not req.files and user_model in models
                 and COMPARE_MIN_CHARS <= len((req.request or "").strip()) <= COMPARE_MAX_CHARS
                 and await battle_store.compare_due(user_id, COMPARE_CHANCE, COMPARE_COOLDOWN_MINUTES, COMPARE_DAILY)):
             rivals = compare_rivals(user_model)
@@ -5438,6 +5445,77 @@ async def voice_to_text(request:Request,user_data:dict = Depends(get_current_use
         logger.exception("ERROR")
         raise HTTPException(status_code = status.HTTP_500_INTERNAL_SERVER_ERROR,detail = "Server error")
     
+
+# --- VOICE CHAT: /voice_to_text -> /ask_text (voice_chat, stream) -> /voice_chat/speak for every sentence ---
+
+class VoiceChatSpeak(BaseModel):
+    text:str = Field(max_length = 4000)
+    voice:str
+
+
+async def refuse_banned(user_id:str):
+    ban_info = await get_ban_info(user_id = user_id)
+    if ban_info is None:
+        return
+    if ban_info["unban_date"] > datetime.now().date():
+        raise HTTPException(status_code = status.HTTP_403_FORBIDDEN, detail = "Access denied")
+    await unban_user(user_id = user_id)
+
+
+@app.post("/voice_chat/speak")
+@limiter.limit("90/minute")
+async def voice_chat_speak_handler(request:Request, req:VoiceChatSpeak, user_data:dict = Depends(get_current_user)):
+    """A piece of the answer as audio. Nothing is stored: the answer itself is in the chat as text."""
+    user_id = user_data["user_id"]
+    await refuse_banned(user_id)
+    voice = VOICE_CHAT_VOICES.get(req.voice)
+    if voice is None:
+        raise HTTPException(status_code = status.HTTP_400_BAD_REQUEST, detail = "Voice not found")
+    text = clean_text_for_speech(req.text)
+    if not any(c.isalnum() for c in text):
+        raise HTTPException(status_code = status.HTTP_400_BAD_REQUEST, detail = "Nothing to voice")
+    if len(text) > VOICE_CHAT_MAX_CHARS:
+        raise HTTPException(status_code = status.HTTP_400_BAD_REQUEST, detail = "Text is too long")
+
+    user_state = await get_user_state(user_id)
+    if voice["plus"] and not any(user_state.get(SUBSCRIPTIONS[plan]["column"]) for plan in VOICE_CHAT_PLANS):
+        raise HTTPException(status_code = status.HTTP_400_BAD_REQUEST, detail = "Upgrade required")
+
+    credits = -(-len(text) // voice["chars"])   # rounded up
+    if not await take_requests(user_id, credits):
+        raise HTTPException(status_code = status.HTTP_400_BAD_REQUEST, detail = "Not enough credits")
+    try:
+        audio, _, content_type = await text_to_speech(text, voice)
+    except Exception:
+        logger.exception("VOICE CHAT TTS ERROR")
+        await minus_requests(user_id, -credits)   # nothing was said: the credits go back
+        raise HTTPException(status_code = status.HTTP_400_BAD_REQUEST, detail = "Error while generating")
+    return Response(content = audio, media_type = content_type, headers = {"Cache-Control": "no-store"})
+
+
+_voice_previews:dict = {}          # (voice, language) -> (audio, content type), made once per server start
+_voice_preview_lock = asyncio.Lock()
+
+@app.get("/voice_chat/preview/{voice}")
+@limiter.limit("30/minute")
+async def voice_chat_preview_handler(request:Request, voice:str, lang:Literal["ru","en"] = "ru", user_data:dict = Depends(get_current_user)):
+    """A short sample of a voice, free on every plan so the Plus voices can be heard before buying."""
+    if voice not in VOICE_CHAT_VOICES:
+        raise HTTPException(status_code = status.HTTP_404_NOT_FOUND, detail = "Voice not found")
+    key = (voice, lang)
+    if key not in _voice_previews:
+        async with _voice_preview_lock:
+            if key not in _voice_previews:
+                try:
+                    audio, _, content_type = await text_to_speech(VOICE_CHAT_PREVIEW[lang], VOICE_CHAT_VOICES[voice])
+                except Exception:
+                    logger.exception("VOICE PREVIEW ERROR")
+                    raise HTTPException(status_code = status.HTTP_400_BAD_REQUEST, detail = "Error while generating")
+                _voice_previews[key] = (audio, content_type)
+    audio, content_type = _voice_previews[key]
+    return Response(content = audio, media_type = content_type, headers = {"Cache-Control": "private, max-age=86400"})
+
+
 class PaySubStripe(BaseModel):
     sub_type:str
 

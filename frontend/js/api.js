@@ -109,12 +109,13 @@ async function request(path, opts = {}) {
 const post = (path, body, extra) => request(path, { method: "POST", body, ...extra });
 
 // A file's bytes through the API (with the session), for when the storage refuses the browser.
-async function fetchBlob(path, retried = false) {
+async function fetchBlob(path, body = null, retried = false) {
   const headers = tokens.access ? { Authorization: `Bearer ${tokens.access}` } : {};
-  const res = await fetch(config.API_BASE + path, { headers });
+  if (body) headers["Content-Type"] = "application/json";
+  const res = await fetch(config.API_BASE + path, { headers, ...(body ? { method: "POST", body: JSON.stringify(body) } : {}) });
   if (res.status === 401 && !retried && tokens.refresh) {
     await refreshTokens();
-    return fetchBlob(path, true);
+    return fetchBlob(path, body, true);
   }
   if (!res.ok) {
     let detail = res.statusText;
@@ -323,6 +324,11 @@ export const api = {
     for (const f of files) form.append("files", f);
     return request("/files/read", { method: "POST", form });
   },
+
+  // voice chat: the spoken question gets a short answer (streamed as text), then each sentence as audio
+  askVoiceChat: (chat_id, text, onDelta) => streamPost("/ask_text", { chat_id, request: text, stream: true, voice_chat: true }, onDelta),
+  speak: (text, voice) => fetchBlob("/voice_chat/speak", { text, voice }),
+  voicePreview: (voice, language) => fetchBlob(`/voice_chat/preview/${voice}?lang=${language}`),
 
   // own (cloned) voices
   voices: () => request("/voices/get"),

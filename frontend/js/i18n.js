@@ -31,6 +31,18 @@ function plural(n, one, few, many) {
 }
 
 const RU = {
+  // voice chat
+  "You're out of credits for today. They refill tomorrow.": "Кредиты на сегодня закончились. Завтра они пополнятся.",
+  "Talk to Veora": "Поговорить с Veora", "Voice chat": "Голосовой чат", "Connecting…": "Подключаемся…", "Listening": "Слушаю",
+  "Tap or start talking to interrupt": "Нажмите или заговорите, чтобы перебить", "Microphone is off": "Микрофон выключен",
+  "Interrupt or send now": "Перебить или отправить сейчас", "See plans": "Посмотреть тарифы", "Choose a voice": "Выбрать голос",
+  "Turn the microphone on": "Включить микрофон", "Turn the microphone off": "Выключить микрофон", "End the conversation": "Закончить разговор",
+  "Play a sample": "Послушать пример", "Stop": "Стоп", "Voice": "Голос",
+  "Light and friendly": "Лёгкий и дружелюбный", "Calm and deep": "Спокойный и глубокий", "Confident and clear": "Уверенный и чёткий",
+  "Playful and lively": "Игривый и живой", "Bright and energetic": "Яркий и энергичный", "Warm and soft": "Тёплый и мягкий",
+  "Firm and businesslike": "Твёрдый и деловой", "Strong and solid": "Сильный и основательный",
+  "Microphone access was blocked. Allow it in your browser settings to talk.": "Доступ к микрофону запрещён. Разрешите его в настройках браузера.",
+  "Wait for the current answer to finish.": "Дождитесь конца текущего ответа.",
   // ---------- landing ----------
   "Features": "Возможности", "Models": "Модели", "Plans": "Тарифы", "FAQ": "Вопросы",
   "Log in": "Войти", "Sign up": "Регистрация",
@@ -485,7 +497,7 @@ export function t(text) {
 }
 
 // User content and data that must stay as is.
-const SKIP = ".md, .bubble, .chat-link > span, .tts-editor, .tts-history-text > span, .model-trigger-label, .msg-model, "
+const SKIP = ".vc-caption, .vc-voice-name, .md, .bubble, .chat-link > span, .tts-editor, .tts-history-text > span, .model-trigger-label, .msg-model, "
   + "pre, code, textarea, input, select, .tag-chip, .profile-meta strong, .tts-player-info strong, .clone-script p, .l-model, .l-group li, "
   + ".lang-switch, .ac-time, .dict-time, .vg-time, .folder-option > span, .devices strong, .gpt-chip > span, .gpt-name, .gpt-desc, "
   + ".countdown, .gal-caption p, .vs-card-prompt, .studio-item-title, .ms-title, .ms-lyrics-text, .ps-prompt, .l-req-row dd, .auth-legal, .plans-legal, .legal-doc, .legal-tabs, .file-chip-text, .l-rot";
