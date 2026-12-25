@@ -1,7 +1,7 @@
 import { api } from "./api.js";
 import { h, icon, toast, errorText } from "./dom.js";
 import { lang } from "./i18n.js";
-import { bufferToWav } from "./voice-input.js";
+import { bufferToWav, cleanTranscript } from "./voice-input.js";
 import { createOrb } from "./voice-orb.js";
 
 // Voice chat: a sphere you talk to. A pause ends your turn, the words are recognized and go to the chat
@@ -214,7 +214,7 @@ export async function openVoiceChat({ ask, getProfile, onUpgrade }) {
       const wav = await bufferToWav(buffer);
       const heard = await api.voiceToText(new File([wav], "speech.wav", { type: "audio/wav" }));
       if (!current()) return;
-      const text = (heard?.result || "").trim();
+      const text = cleanTranscript(heard?.result);
       if (PHANTOMS.test(text)) { listen(); return; }
       caption.textContent = text;
 

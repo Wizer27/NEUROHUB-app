@@ -397,6 +397,7 @@ export function renderApp(root, logout) {
       autosize();
       textarea.focus();
       textarea.setSelectionRange(caret, caret);
+      if (caret === textarea.value.length) textarea.scrollTop = textarea.scrollHeight;
     },
   });
   sendBtn.before(voiceInput.button);
@@ -1077,9 +1078,10 @@ export function renderApp(root, logout) {
   }
 
   function autosize() {
+    // First: this shows or hides buttons, which changes the field's width and so its height.
+    composer.classList.toggle("has-text", Boolean(textarea.value.trim()));
     textarea.style.height = "auto";
     textarea.style.height = Math.min(textarea.scrollHeight, 220) + "px";
-    composer.classList.toggle("has-text", Boolean(textarea.value.trim()));
   }
 
   function setSending(value) {

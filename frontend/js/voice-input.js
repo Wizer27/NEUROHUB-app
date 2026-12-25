@@ -21,6 +21,9 @@ const MIC = () => svg(["M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z", "
 const CHECK = () => svg("M5 13l4 4L19 7");
 const CLOSE = () => svg(["M6 6l12 12", "M18 6L6 18"]);
 
+/** Whisper joins its segments with double spaces and line breaks. */
+export const cleanTranscript = (text) => (text || "").replace(/\s+/g, " ").trim();
+
 const formatTime = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 /**
@@ -121,13 +124,14 @@ export function createVoiceInput({ composer, onText }) {
       const wav = await toWav(new Blob(chunks, { type }));
       const res = await api.voiceToText(new File([wav], "dictation.wav", { type: "audio/wav" }));
       if (run !== job) return;
-      const text = (res?.result || "").trim();
+      const text = cleanTranscript(res?.result);
+      close();   // first: the field can only measure its height for the new text while it's visible
       if (text) onText(text); else toast("Couldn't hear anything. Try again a bit closer to the mic.", "info");
     } catch (e) {
       if (run !== job) return;
+      close();
       toast(errorText(e));
     }
-    close();
   }
 
   function close() {
