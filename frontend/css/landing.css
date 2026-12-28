@@ -122,7 +122,10 @@ html.landing-mode #app { height: auto; }
 .l-dim { color: var(--l-dim); }
 .l-lead { max-width: 600px; margin: 24px auto 0; color: var(--l-muted); font-size: 18px; line-height: 1.6; }
 .l-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 36px; }
-.l-fine { margin-top: 16px; color: var(--l-dim); font-size: 13px; }
+.l-novpn { color: var(--l-accent); white-space: nowrap; }
+.l-perks { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 24px; margin: 24px 0 0; padding: 0; list-style: none; color: var(--l-muted); font-size: 15px; }
+.l-perks li { display: inline-flex; align-items: center; gap: 7px; }
+.l-perks .l-icon { width: 17px; height: 17px; color: var(--l-accent); }
 
 /* lab logos */
 .l-logos { max-width: 1140px; margin: 0 auto; padding: 24px 24px 8px; text-align: center; }

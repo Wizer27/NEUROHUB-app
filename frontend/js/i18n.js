@@ -52,7 +52,9 @@ const RU = {
   "Chat with GPT, Claude, Gemini, Llama and dozens more. Generate images, videos and lifelike speech — all in one beautifully simple place.":
     "Общайтесь с GPT, Claude, Gemini, Llama и десятками других моделей. Создавайте картинки, видео и живую речь — всё в одном простом и красивом месте.",
   "Get started — it's free": "Начать бесплатно", "I have an account": "У меня есть аккаунт",
-  "No credit card. 25 free credits every day.": "Без карты. 25 бесплатных кредитов каждый день.",
+  "No VPN.": "Без VPN.", "One subscription.": "Одна подписка.", "Opens in Russia right away": "Открывается из России сразу", "Russian cards and SBP": "Карты РФ и СБП", "25 free credits every day": "25 кредитов бесплатно каждый день",
+  "Do I need a VPN?": "Нужен ли VPN?",
+  "No. Veora opens from Russia in any browser: on a computer or phone, on Wi-Fi or mobile internet. If the site doesn't open, turn your VPN off: some of them don't let you through to Russian servers.": "Нет. Veora открывается из России в любом браузере: на компьютере и телефоне, по Wi-Fi и через мобильный интернет. Если сайт не открывается, выключите VPN: некоторые из них не пускают на российские серверы.",
   "AI models": "ИИ-моделей", "AI labs": "ИИ-лабораторий",
   "Modalities: text, image, video, voice": "Форматы: текст, картинки, видео, голос",
   "Subscription for everything": "Подписка на всё",

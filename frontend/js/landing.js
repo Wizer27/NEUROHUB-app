@@ -33,6 +33,7 @@ const FEATURES = [
 ];
 
 const FAQ = [
+  ["Do I need a VPN?", "No. Veora opens from Russia in any browser: on a computer or phone, on Wi-Fi or mobile internet. If the site doesn't open, turn your VPN off: some of them don't let you through to Russian servers."],
   ["Can I pay without a subscription?", "Yes. Buy a video pack — 1, 5, 15 or 30 videos — or 5 Pro requests. It's a one-time payment with no automatic charges, works on any plan (the free one too), and nothing expires. The bigger the video pack, the cheaper each video: from 149 ₽ down to 93 ₽."],
   ["Is there a free plan?", `Yes. Every account gets 25 credits a day with fast models like GPT-6 Luna, Llama 4, Gemma and Mistral, plus a free Pro request every day for a top model, an image, a voice or music, and one free video. Any paid plan unlocks all ${MODEL_COUNT} models, images, video and voice.`],
   ["What are credits?", "Your daily allowance. Fast models cost 1 credit per message; stronger ones cost a little more — for example Gemini 3 Flash 4 and GPT-5.4 mini 5. The cost is shown next to every model."],
@@ -56,6 +57,9 @@ const ROTATING = [
 
 const mark = (logo) => `<span class="l-logo-mark" style="-webkit-mask-image:url(icons/models/${logo}.svg);mask-image:url(icons/models/${logo}.svg)"></span>`;
 const svgIcon = (d) => `<svg viewBox="0 0 24 24" class="l-icon" aria-hidden="true"><path d="${d}"/></svg>`;
+// Under the hero buttons: why it is easy to start from Russia.
+const PERKS = ["Opens in Russia right away", "Russian cards and SBP", "25 free credits every day"];
+const CHECK = `<svg viewBox="0 0 24 24" class="l-icon" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
 const ARROW = `<svg viewBox="0 0 24 24" class="l-icon" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
 
 export function renderLanding(root, { onLogin, onSignup }) {
@@ -90,13 +94,15 @@ export function renderLanding(root, { onLogin, onSignup }) {
         </div>
         <div class="l-promo-slot"></div>
         <span class="l-eyebrow"><b>New</b>${modelCount} models · images · video · voice</span>
-        <h1>Ask <span class="l-rot" aria-hidden="true">${ROTATING.map(([logo, name], i) => `<span${i === 0 ? ' class="on"' : ""}>${mark(logo)}${name}</span>`).join("")}</span><br><span class="l-dim">All in one subscription.</span></h1>
+        <h1>Ask <span class="l-rot" aria-hidden="true">${ROTATING.map(([logo, name], i) => `<span${i === 0 ? ' class="on"' : ""}>${mark(logo)}${name}</span>`).join("")}</span><br><span class="l-novpn">No VPN.</span> <span class="l-dim">One subscription.</span></h1>
         <p class="l-lead">Chat with GPT, Claude, Gemini, Llama and dozens more. Generate images, videos and lifelike speech — all in one beautifully simple place.</p>
         <div class="l-cta">
           <button class="l-btn primary lg" type="button" data-action="signup">Get started — it's free ${ARROW}</button>
           <button class="l-btn ghost lg" type="button" data-action="login">I have an account</button>
         </div>
-        <p class="l-fine">No credit card. 25 free credits every day.</p>
+        <ul class="l-perks">
+          ${PERKS.map((text) => `<li>${CHECK}<span>${text}</span></li>`).join("")}
+        </ul>
       </section>
 
       <section class="l-logos" aria-label="Models from the leading AI labs">
