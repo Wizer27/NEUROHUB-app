@@ -67,7 +67,7 @@ from backend.api.config import VIDEO_INPUT_MODELS,VIDEO_INPUT_MODEL,VIDEO_INPUT_
 from backend.api.video_input import VIDEO_INPUT_TYPES,mp4_duration,mp4_pixels,mp4_size,normalize_clip,overlay_clip,FFMPEG
 from backend.api.config import VIDEO_EDIT_ENABLED,VIDEO_EDIT_OUTPUT,VIDEO_EDIT_MODEL,VIDEO_EDIT_USD_PER_SECOND,VIDEO_EDIT_RESOLUTION,VIDEO_EDIT_EXTRA,VIDEO_EDIT_PREFIX,MAX_VIDEO_EDIT_SECONDS,MIN_VIDEO_EDIT_SECONDS,MIN_VIDEO_EDIT_PIXELS,MAX_VIDEO_EDIT_SIZE,video_edit_cost
 from backend.database.music_db.music_core import migrate_music_table,create_music_task,set_music_result,get_user_music,get_music_track,delete_music_track
-from backend.api.config import models,expensive_models,image_generation_models,video_generation_models,VIDEO_MODEL_SPECS,VIDEO_DEFAULTS,MAX_VIDEO_PROMPT,video_credit_cost,tts_models,MAX_TTS_CHARS,CLONE_MODELS,CLONE_MODEL_PREFERENCE,MAX_OUTPUT_TOKENS,FREE_MODELS,FREE_PRO_MODELS,FREE_DEFAULT_MODEL,PAID_DEFAULT_MODEL,FREE_PLAN,model_credits,SUBSCRIPTIONS,generate_promt_for_image_models,gennerate_promt_for_video_generation,generate_main_promt
+from backend.api.config import models,expensive_models,image_generation_models,video_generation_models,VIDEO_MODEL_SPECS,VIDEO_DEFAULTS,video_defaults,MAX_VIDEO_PROMPT,video_credit_cost,tts_models,MAX_TTS_CHARS,CLONE_MODELS,CLONE_MODEL_PREFERENCE,MAX_OUTPUT_TOKENS,FREE_MODELS,FREE_PRO_MODELS,FREE_DEFAULT_MODEL,PAID_DEFAULT_MODEL,FREE_PLAN,model_credits,SUBSCRIPTIONS,generate_promt_for_image_models,gennerate_promt_for_video_generation,generate_main_promt
 import aiohttp
 import random
 from openai import AsyncOpenAI
@@ -1045,6 +1045,7 @@ async def image_generate_handler(
         await refil_all_requests(user_id)
 
         prompt = prompt.strip()
+        model = newest_model(model)   # older apps still send retired ids
         if model not in IMAGE_MODEL_SPECS:
             raise HTTPException(status_code = status.HTTP_400_BAD_REQUEST, detail = "Unknown image model")
         if not prompt:
@@ -1781,7 +1782,7 @@ async def process_video_task(task_id:str, prompt:str | List, model:str, message_
         if seed is not None and not edit:
             body["seed"] = seed
         # Chat: the first attached photo becomes the first frame. Studio: frames come ready as data URLs.
-        if images_list and not frames:
+        if images_list and not frames and "first_frame" in VIDEO_MODEL_SPECS.get(model, {}).get("frames", ["first_frame"]):
             frames = [{"frame_type": "first_frame", "url": await asyncio.to_thread(video_frame_url, images_list[0])}]
         if frames:
             body["frame_images"] = [{
@@ -2627,7 +2628,8 @@ async def ask_text_handler(request:Request,req:AskText,user_data_jwt:dict = Depe
 
         if user_model in video_generation_models:
             # Videos have their own monthly credits (one video costs as much as ~30 premium answers).
-            video_cost = video_credit_cost(user_model, VIDEO_DEFAULTS["duration"], VIDEO_DEFAULTS["resolution"])
+            video_settings = video_defaults(user_model)
+            video_cost = video_credit_cost(user_model, video_settings["duration"], video_settings["resolution"])
             if (user_data.get("video_credits") or 0) < video_cost:
                raise HTTPException(status_code = status.HTTP_400_BAD_REQUEST,detail = "No video credits")
 
@@ -2649,7 +2651,7 @@ async def ask_text_handler(request:Request,req:AskText,user_data_jwt:dict = Depe
                 image_response = None,
                 model_name = user_model
             )
-            await create_video_task(id = task_id, user_id = user_id, prompt = encrypt(str(req.request)[:MAX_VIDEO_PROMPT], os.getenv("HASH_MESSAGES_KEY")), model = user_model, cost = video_cost, **{k: VIDEO_DEFAULTS[k] for k in ("duration", "aspect_ratio", "resolution")}, audio = VIDEO_DEFAULTS["generate_audio"])
+            await create_video_task(id = task_id, user_id = user_id, prompt = encrypt(str(req.request)[:MAX_VIDEO_PROMPT], os.getenv("HASH_MESSAGES_KEY")), model = user_model, cost = video_cost, **{k: video_settings[k] for k in ("duration", "aspect_ratio", "resolution")}, audio = video_settings["generate_audio"])
             if not await take_video_credits(user_id, video_cost):
                 raise HTTPException(status_code = status.HTTP_400_BAD_REQUEST,detail = "No video credits")
 
@@ -2659,7 +2661,8 @@ async def ask_text_handler(request:Request,req:AskText,user_data_jwt:dict = Depe
                 model = user_model,
                 message_id = message_id,
                 user_id = user_id,
-                cost = video_cost
+                cost = video_cost,
+                **video_settings
             )
             await update_chat_last_message_date(chat_id)
             
@@ -3260,7 +3263,8 @@ async def ask_photo_handler(request:Request,chat_id_form: Optional[str] = Form(N
 
         if user_model in video_generation_models:
             # Videos have their own monthly credits (one video costs as much as ~30 premium answers).
-            video_cost = video_credit_cost(user_model, VIDEO_DEFAULTS["duration"], VIDEO_DEFAULTS["resolution"])
+            video_settings = video_defaults(user_model)
+            video_cost = video_credit_cost(user_model, video_settings["duration"], video_settings["resolution"])
             if (user_data.get("video_credits") or 0) < video_cost:
                raise HTTPException(status_code = status.HTTP_400_BAD_REQUEST,detail = "No video credits")
 
@@ -3284,7 +3288,7 @@ async def ask_photo_handler(request:Request,chat_id_form: Optional[str] = Form(N
                 image_response = None,
                 model_name = user_model
             )
-            await create_video_task(id = task_id, user_id = user_id, prompt = encrypt(str(true_request)[:MAX_VIDEO_PROMPT], os.getenv("HASH_MESSAGES_KEY")), model = user_model, cost = video_cost, **{k: VIDEO_DEFAULTS[k] for k in ("duration", "aspect_ratio", "resolution")}, audio = VIDEO_DEFAULTS["generate_audio"])
+            await create_video_task(id = task_id, user_id = user_id, prompt = encrypt(str(true_request)[:MAX_VIDEO_PROMPT], os.getenv("HASH_MESSAGES_KEY")), model = user_model, cost = video_cost, **{k: video_settings[k] for k in ("duration", "aspect_ratio", "resolution")}, audio = video_settings["generate_audio"])
             if not await take_video_credits(user_id, video_cost):
                 raise HTTPException(status_code = status.HTTP_400_BAD_REQUEST,detail = "No video credits")
 
@@ -3294,7 +3298,8 @@ async def ask_photo_handler(request:Request,chat_id_form: Optional[str] = Form(N
                 model = user_model,
                 message_id = message_id,
                 user_id = user_id,
-                cost = video_cost
+                cost = video_cost,
+                **video_settings
             )
             await update_chat_last_message_date(chat_id)
             
@@ -3810,6 +3815,7 @@ async def change_model_handler(request:Request,req:ChooseModel,user_data:dict = 
                 
                 
         total_models = models + expensive_models + image_generation_models + video_generation_models + music_generation_models + list(tts_models)
+        req.model_name = newest_model(req.model_name)   # older apps still send retired ids
         if req.model_name not in total_models:
             raise HTTPException(status_code = status.HTTP_400_BAD_REQUEST,detail = "Invalid model name")
         if not free_model_allowed(req.model_name):

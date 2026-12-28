@@ -91,12 +91,15 @@ MAX_REFERRALS = 20
 # here cost 1 credit. Top models (expensive_models), images and voice use monthly premium requests;
 # video uses monthly video credits.
 MODEL_CREDITS = {
+    "google/gemini-3.8-flash": 8,
     "openai/gpt-5.4-mini": 5,
     "google/gemini-3-flash-preview": 4,
-    "moonshotai/kimi-k2.5": 3,
+    "moonshotai/kimi-k3.2-flash": 3,
     "qwen/qwen2.5-vl-72b-instruct": 3,
-    "google/gemini-3.1-flash-lite-preview": 2,
+    "google/gemini-3.1-flash-lite": 2,
     "z-ai/glm-4.6v": 2,
+    "qwen/qwen3.8-flash": 2,
+    "minimax/minimax-m3.1-flash": 2,
 }
 
 def model_credits(model:str) -> int:
@@ -133,7 +136,7 @@ DOC_CREDITS = 2
 VIDEO_INPUT_MODELS = [
     "google/gemini-3-flash-preview",
     "google/gemini-2.5-flash-lite",
-    "google/gemini-3.1-flash-lite-preview",
+    "google/gemini-3.1-flash-lite",
     "google/gemma-4-26b-a4b-it",
     "google/gemma-4-31b-it",
     "google/gemma-4-31b-it:free",
@@ -231,13 +234,18 @@ models = [
     "openai/gpt-4o",
 
     # ===== ANTHROPIC =====
+    "anthropic/claude-opus-5.6",
+    "anthropic/claude-sonnet-5.6",
+    "anthropic/claude-haiku-5.5",
     "anthropic/claude-opus-4.6",
     "anthropic/claude-sonnet-4.6",
 
     # ===== GOOGLE GEMINI =====
+    "google/gemini-4-neon",
+    "google/gemini-3.8-flash",
     "google/gemini-3-flash-preview",
     "google/gemini-2.5-flash-lite",
-    "google/gemini-3.1-flash-lite-preview",
+    "google/gemini-3.1-flash-lite",
 
     # ===== GOOGLE GEMMA =====
     "google/gemma-3-4b-it",
@@ -247,29 +255,44 @@ models = [
     "google/gemma-4-31b-it",
     "google/gemma-4-31b-it:free",
 
+    # ===== XAI =====
+    "x-ai/grok-4.7",
+
+    # ===== DEEPSEEK =====
+    "deepseek/deepseek-v4.1-flash",
+
     # ===== QWEN =====
+    "qwen/qwen3.8-flash",
     "qwen/qwen2.5-vl-72b-instruct",
     "qwen/qwen3-vl-8b-instruct",
     "qwen/qwen3-vl-30b-a3b-instruct",
 
     # ===== META =====
+    "meta/muse-ember-1.1",
     "meta-llama/llama-4-maverick",
     "meta-llama/llama-4-scout",
 
     # ===== MISTRAL =====
     "mistralai/mistral-large-4-0",
+    "mistralai/mistral-5-flash",
     "mistralai/mistral-small-2603",
 
     # ===== OTHER =====
+    "z-ai/glm-5.3-flash",
+    "minimax/minimax-m3.1-flash",
     "rekaai/reka-edge",
     "bytedance-seed/seed-2.0-mini",
     "bytedance/ui-tars-1.5-7b",
     "z-ai/glm-4.6v",
-    "moonshotai/kimi-k2.5",
+    "moonshotai/kimi-k3.2-flash",
 ]
 
 
 expensive_models = [
+    "anthropic/claude-opus-5.6",
+    "anthropic/claude-sonnet-5.6",
+    "google/gemini-4-neon",
+    "x-ai/grok-4.7",
     "openai/gpt-6.3-astra",
     "openai/gpt-6.2-sol",
     "anthropic/claude-opus-4.6",
@@ -300,15 +323,22 @@ COMPARE_POOL = [
     "openai/gpt-6-luna",
     "openai/gpt-5.4-mini",
     "meta-llama/llama-4-maverick",
-    "moonshotai/kimi-k2.5",
+    "moonshotai/kimi-k3.2-flash",
     "mistralai/mistral-small-2603",
 ]
 COMPARE_MIN_GAMES = 5              # a model shows up on the leaderboard after this many votes
 
 
 image_generation_models = [
-    "google/gemini-3-pro-image-preview",
-    "google/gemini-3.1-flash-image-preview",
+    "google/gemini-nano-banana-3",
+    "bytedance-seed/seedream-5-5",
+    "black-forest-labs/flux-3-1-image",
+    "x-ai/grok-imagine-image-2.0",
+    "qwen/qwen-image-3-pro",
+    "meta/muse-image-2",
+    "minimax/minimax-h3-image",
+    "google/gemini-3-pro-image",
+    "google/gemini-3.1-flash-image",
     "google/gemini-3.1-flash-lite-image",
     "openai/gpt-image-2.6-sunburst",
     "black-forest-labs/flux.2-pro",
@@ -319,6 +349,19 @@ image_generation_models = [
 # Reasoning models: they think before answering, so they get a larger token budget and a fixed effort
 # (higher effort = more tokens = more cost per answer).
 REASONING_MODELS = {
+    "anthropic/claude-opus-5.6": "low",
+    "anthropic/claude-sonnet-5.6": "low",
+    "anthropic/claude-haiku-5.5": "low",
+    "google/gemini-4-neon": "low",
+    "google/gemini-3.8-flash": "low",
+    "x-ai/grok-4.7": "low",
+    "deepseek/deepseek-v4.1-flash": "low",
+    "qwen/qwen3.8-flash": "low",
+    "meta/muse-ember-1.1": "low",
+    "mistralai/mistral-5-flash": "low",
+    "z-ai/glm-5.3-flash": "low",
+    "minimax/minimax-m3.1-flash": "low",
+    "moonshotai/kimi-k3.2-flash": "low",
     "openai/gpt-6-luna": "low",
     "openai/gpt-6.2-sol": "medium",
     "openai/gpt-6.3-astra": "medium",   # flagship: $8/$40 per 1M tokens, ~$0.17 per answer at worst
@@ -327,6 +370,10 @@ REASONING_MODELS = {
 # Models replaced by a newer version: a user who had the old one selected gets the new one.
 MODEL_SUCCESSORS = {
     "openai/gpt-6.1-sol": "openai/gpt-6.2-sol",
+    "google/gemini-3-pro-image-preview": "google/gemini-3-pro-image",
+    "google/gemini-3.1-flash-image-preview": "google/gemini-3.1-flash-image",
+    "google/gemini-3.1-flash-lite-preview": "google/gemini-3.1-flash-lite",
+    "moonshotai/kimi-k2.5": "moonshotai/kimi-k3.2-flash",
     "openai/gpt-image-2": "openai/gpt-image-2.6-sunburst",
 }
 
@@ -342,8 +389,15 @@ RENEWAL_RETRIES = 3          # failed auto-renewal attempts (one a day) before t
 # Photo studio: every image model goes through OpenRouter's Images API (POST /api/v1/images).
 # One image costs 1 premium request (2 at high resolution).
 IMAGE_MODEL_SPECS = {
-    "google/gemini-3-pro-image-preview": {"name": "Nano Banana Pro", "note": "Best quality, understands complex scenes"},
-    "google/gemini-3.1-flash-image-preview": {"name": "Nano Banana 2", "note": "Fast, great at editing photos"},
+    "google/gemini-nano-banana-3": {"name": "Nano Banana 3", "note": "Newest Google: precise edits and clear text"},
+    "bytedance-seed/seedream-5-5": {"name": "Seedream 5.5", "note": "Realistic photos and posters"},
+    "black-forest-labs/flux-3-1-image": {"name": "FLUX 3.1", "note": "Sharp detail and natural light"},
+    "x-ai/grok-imagine-image-2.0": {"name": "Grok Imagine 2.0", "note": "Bold, creative pictures"},
+    "qwen/qwen-image-3-pro": {"name": "Qwen Image 3 Pro", "note": "Posters with a lot of text"},
+    "meta/muse-image-2": {"name": "Muse Image 2", "note": "Quick pictures in any style"},
+    "minimax/minimax-h3-image": {"name": "MiniMax H3 Image", "note": "Characters and illustrations"},
+    "google/gemini-3-pro-image": {"name": "Nano Banana Pro", "note": "Best quality, understands complex scenes"},
+    "google/gemini-3.1-flash-image": {"name": "Nano Banana 2", "note": "Fast, great at editing photos"},
     "google/gemini-3.1-flash-lite-image": {"name": "Nano Banana Lite", "note": "Cheapest and fastest"},
     "openai/gpt-image-2.6-sunburst": {"name": "GPT Image 2.6", "note": "Newest OpenAI: fine detail, text and precise edits"},
     "black-forest-labs/flux.2-pro": {"name": "FLUX.2 Pro", "note": "Top-tier detail and style"},
@@ -359,6 +413,13 @@ MAX_IMAGE_PROMPT = 2000
 
 # These return only an image (no text part), so they need modalities ["image"].
 IMAGE_ONLY_MODELS = {
+    "google/gemini-nano-banana-3",
+    "bytedance-seed/seedream-5-5",
+    "black-forest-labs/flux-3-1-image",
+    "x-ai/grok-imagine-image-2.0",
+    "qwen/qwen-image-3-pro",
+    "meta/muse-image-2",
+    "minimax/minimax-h3-image",
     "openai/gpt-image-2.6-sunburst",
     "black-forest-labs/flux.2-pro",
     "bytedance-seed/seedream-4.5",
@@ -421,6 +482,160 @@ VIDEO_MODEL_SPECS.update({
         "audio": False,
     },
 })
+# Added 28.12.2026. Prices are OpenRouter's per second (Seedance: tokens = width × height × 24 / 1024 a second).
+# FLUX is priced at its "high" quality; HeyGen and Mischief have 768p instead of 720p, Hailuo 3 only 2K.
+VIDEO_MODEL_SPECS.update({
+    "bytedance/seedance-2.6": {
+        "price": {"720p": 0.255, "1080p": 0.625},
+        "name": "Seedance 2.6",
+        "note": "Newest Seedance: top quality with sound, up to 30 s",
+        "resolutions": ["720p", "1080p"],
+        "aspect_ratios": ["16:9", "9:16", "1:1", "4:3", "3:4"],
+        "durations": list(range(4, 31)),
+        "frames": ["first_frame", "last_frame"],
+        "audio": True,
+    },
+    "bytedance/seedance-2.6-flash": {
+        "price": {"720p": 0.103, "1080p": 0.205},
+        "name": "Seedance 2.6 Flash",
+        "note": "New Seedance, faster and cheaper, up to 30 s",
+        "resolutions": ["720p", "1080p"],
+        "aspect_ratios": ["16:9", "9:16", "1:1", "4:3", "3:4"],
+        "durations": list(range(4, 31)),
+        "frames": ["first_frame", "last_frame"],
+        "audio": True,
+    },
+    "google/veo-3.1": {
+        "price": {"720p": 0.4, "1080p": 0.4},
+        "name": "Veo 3.1",
+        "note": "Google's best video, with speech and sound",
+        "resolutions": ["720p", "1080p"],
+        "aspect_ratios": ["16:9", "9:16"],
+        "durations": [4, 6, 8],
+        "frames": ["first_frame", "last_frame"],
+        "audio": True,
+    },
+    "google/veo-3.1-fast": {
+        "price": {"720p": 0.1, "1080p": 0.12},
+        "name": "Veo 3.1 Fast",
+        "note": "Close to Veo 3.1 but much cheaper",
+        "resolutions": ["720p", "1080p"],
+        "aspect_ratios": ["16:9", "9:16"],
+        "durations": [4, 6, 8],
+        "frames": ["first_frame", "last_frame"],
+        "audio": True,
+    },
+    "google/gemini-omni-1.2-flash": {
+        "price": {"720p": 0.07, "1080p": 0.105},
+        "name": "Gemini Omni 1.2 Flash",
+        "note": "New Google model with sound, up to 15 s",
+        "resolutions": ["720p", "1080p"],
+        "aspect_ratios": ["16:9", "9:16"],
+        "durations": list(range(3, 16)),
+        "frames": ["first_frame", "last_frame"],
+        "audio": True,
+    },
+    "minimax/hailuo-3": {
+        "price": {"2K": 0.13},
+        "name": "Hailuo 3",
+        "note": "Very sharp 2K clips with sound",
+        "resolutions": ["2K"],
+        "aspect_ratios": ["16:9", "9:16", "1:1", "4:3", "3:4"],
+        "durations": list(range(5, 16)),
+        "frames": ["first_frame", "last_frame"],
+        "audio": True,
+    },
+    "minimax/hailuo-3-max": {
+        "price": {"480p": 0.05, "768p": 0.08},
+        "name": "Hailuo 3 Max",
+        "note": "Lively motion, no sound",
+        "resolutions": ["480p", "768p"],
+        "aspect_ratios": ["16:9", "9:16", "1:1", "4:3", "3:4"],
+        "durations": list(range(5, 16)),
+        "frames": ["first_frame", "last_frame"],
+        "audio": False,
+    },
+    "runway/gen-4.5": {
+        "price": {"720p": 0.12},
+        "name": "Runway Gen-4.5",
+        "note": "Cinematic camera, no sound",
+        "resolutions": ["720p"],
+        "aspect_ratios": ["16:9", "9:16"],
+        "durations": list(range(2, 11)),
+        "frames": ["first_frame"],
+        "audio": False,
+    },
+    "black-forest-labs/flux-3-1-video": {
+        "price": {"720p": 0.12, "1080p": 0.22},
+        "name": "FLUX 3.1 Video",
+        "note": "Realistic light and detail, with sound",
+        "resolutions": ["720p", "1080p"],
+        "aspect_ratios": ["16:9", "9:16", "1:1", "4:3", "3:4"],
+        "durations": list(range(5, 21)),
+        "frames": ["first_frame"],
+        "audio": True,
+    },
+    "alibaba/happywan": {
+        "price": {"480p": 0.05, "720p": 0.1, "1080p": 0.2},
+        "name": "HappyWan",
+        "note": "Long clips up to 30 s, with sound",
+        "resolutions": ["480p", "720p", "1080p"],
+        "aspect_ratios": ["16:9", "9:16", "1:1", "4:3", "3:4"],
+        "durations": list(range(2, 31)),
+        "frames": ["first_frame", "last_frame"],
+        "audio": True,
+    },
+    "alibaba/happyhorse-1.1": {
+        "price": {"720p": 0.099, "1080p": 0.128},
+        "name": "HappyHorse 1.1",
+        "note": "Smooth motion with sound",
+        "resolutions": ["720p", "1080p"],
+        "aspect_ratios": ["16:9", "9:16", "1:1", "4:3", "3:4"],
+        "durations": list(range(3, 16)),
+        "frames": ["first_frame"],
+        "audio": True,
+    },
+    "x-ai/grok-imagine-video-1.5": {
+        "price": {"480p": 0.08, "720p": 0.14, "1080p": 0.25},
+        "name": "Grok Imagine Video 1.5",
+        "note": "Better quality than Lite, with sound",
+        "resolutions": ["480p", "720p", "1080p"],
+        "aspect_ratios": ["16:9", "9:16", "1:1", "4:3", "3:4"],
+        "durations": list(range(2, 16)),
+        "frames": ["first_frame", "last_frame"],
+        "audio": True,
+    },
+    "meta/muse-video-2": {
+        "price": {"720p": 0.08},
+        "name": "Muse Video 2",
+        "note": "Text to video with sound, up to 30 s",
+        "resolutions": ["720p"],
+        "aspect_ratios": ["16:9", "9:16", "1:1", "4:3", "3:4"],
+        "durations": list(range(4, 31)),
+        "frames": [],
+        "audio": True,
+    },
+    "heygen/heygen-video-1": {
+        "price": {"480p": 0.025, "768p": 0.05, "1080p": 0.08},
+        "name": "HeyGen Video 1",
+        "note": "Cheap clips with sound, up to 30 s",
+        "resolutions": ["480p", "768p", "1080p"],
+        "aspect_ratios": ["16:9", "9:16", "1:1", "4:3", "3:4"],
+        "durations": list(range(5, 31)),
+        "frames": ["first_frame"],
+        "audio": True,
+    },
+    "tbc/mischief-2": {
+        "price": {"768p": 0.02},
+        "name": "Mischief 2",
+        "note": "The cheapest clips with sound",
+        "resolutions": ["768p"],
+        "aspect_ratios": ["16:9", "9:16"],
+        "durations": [5, 10, 15],
+        "frames": ["first_frame", "last_frame"],
+        "audio": True,
+    },
+})
 video_generation_models = list(VIDEO_MODEL_SPECS)
 # Music studio (Google Lyria 3 on OpenRouter). Paid with premium requests: OpenRouter charges
 # $0.04 per 30-second clip and $0.08 per full song.
@@ -456,6 +671,21 @@ MAX_CLIP_PROMPT = 600
 # What a video sent from the chat gets (the studio lets the user pick).
 VIDEO_DEFAULTS = {"duration": 8, "aspect_ratio": "9:16", "resolution": "720p", "generate_audio": True}
 MAX_VIDEO_PROMPT = 2000
+
+
+def video_defaults(model:str) -> dict:
+    """VIDEO_DEFAULTS adjusted to what the model can do (some have no 720p, no sound or fixed lengths)."""
+    spec = VIDEO_MODEL_SPECS.get(model)
+    result = dict(VIDEO_DEFAULTS)
+    if spec is None:
+        return result
+    if result["resolution"] not in spec["resolutions"]:
+        result["resolution"] = min(spec["resolutions"], key = lambda r: spec["price"][r])
+    if result["aspect_ratio"] not in spec["aspect_ratios"]:
+        result["aspect_ratio"] = spec["aspect_ratios"][0]
+    result["duration"] = min(spec["durations"], key = lambda d: abs(d - VIDEO_DEFAULTS["duration"]))
+    result["generate_audio"] = result["generate_audio"] and spec["audio"]
+    return result
 
 
 # One video credit is worth this much OpenRouter spend; a clip costs as many credits as it needs.

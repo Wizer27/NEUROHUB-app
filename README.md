@@ -6,7 +6,7 @@
 
 ### All AI in One Place
 
-*40+ world-class AI models in a single, beautifully designed iOS app*
+*75+ world-class AI models in a single, beautifully designed iOS app*
 
 ---
 
@@ -20,7 +20,7 @@
 
 ## What is Veora?
 
-**Veora** is an iOS app that puts every major AI model right in your pocket. Chat with Google Gemini, OpenAI GPT, Anthropic Claude, Meta Llama, Mistral, and 35+ more — all from a single, unified interface. No switching apps, no juggling subscriptions, no friction.
+**Veora** is an iOS app that puts every major AI model right in your pocket. Chat with Google Gemini, OpenAI GPT, Anthropic Claude, Meta Llama, Mistral, and more — 75+ models in a single, unified interface. No switching apps, no juggling subscriptions, no friction.
 
 One app. All AI.
 
@@ -28,7 +28,7 @@ One app. All AI.
 
 ## Features
 
-- **40+ AI Models** — Switch between models from Google, OpenAI, Anthropic, Meta, Mistral, Qwen, and more with a single tap
+- **75+ AI Models** — Switch between models from Google, OpenAI, Anthropic, Meta, Mistral, Qwen, and more with a single tap
 - **Vision** — Send photos directly from your camera roll or camera for analysis by vision-capable models
 - **Encrypted Chat History** — All your conversations are encrypted and synced securely to the cloud
 - **Sign in with Apple / Google** — Fast, private authentication with no passwords required
@@ -59,7 +59,7 @@ One app. All AI.
 |---|:---:|:---:|:---:|
 | Daily text chats | 10 | 25 | Unlimited |
 | Image requests / day | 1 | 3 | 15 |
-| Access to all 40+ models | ✓ | ✓ | ✓ |
+| Access to all 75+ models | ✓ | ✓ | ✓ |
 | Encrypted chat history | ✓ | ✓ | ✓ |
 | Vision (send images) | ✓ | ✓ | ✓ |
 

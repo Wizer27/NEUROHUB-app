@@ -1,3 +1,4 @@
+import { MODEL_COUNT } from "./config.js";
 // Paid plans: one place for prices (rubles per 30 days) and limits.
 // Limits mirror SUBSCRIPTIONS in backend/api/config.py.
 import { api } from "./api.js";
@@ -38,7 +39,7 @@ export const YEAR_PERCENT = Math.min(...PLANS.map((p) => yearDeal(p).percent));
 const RANK = Object.fromEntries(PLANS.map((p, i) => [p.id, i]));
 const from = (plan, id) => RANK[plan.id] >= RANK[id];
 
-export function planFeatures(plan, modelCount = "30+") {
+export function planFeatures(plan, modelCount = MODEL_COUNT) {
   return [
     `All ${modelCount} models`,
     "Images, music & voice-over",

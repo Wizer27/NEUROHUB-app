@@ -328,7 +328,9 @@ export function createVideoStudio({ onSelectModel, onChange = () => {}, getProfi
     // On the trial the slider stops at the longest clip the credit covers; the rest is behind the lock.
     const top = trial() ? [...durations].reverse().find((d) => fits(m, d, st.resolution)) ?? durations[0] : durations.at(-1);
     const slider = h("input", {
-      class: "vs-range", type: "range", min: String(durations[0]), max: String(top), step: "1",
+      class: "vs-range", type: "range", min: String(durations[0]), max: String(top),
+      // Some models only take fixed lengths (4/6/8 s, 5/10/15 s): the slider steps over the rest.
+      step: String(durations.length > 1 ? durations[1] - durations[0] : 1),
       value: String(st.duration), "aria-label": "Duration in seconds", disabled: top === durations[0],
       style: `--p:${((st.duration - durations[0]) / (top - durations[0] || 1)) * 100}%`,
       oninput: () => {
@@ -463,7 +465,7 @@ export function createVideoStudio({ onSelectModel, onChange = () => {}, getProfi
     form.append("resolution", st.resolution);
     form.append("generate_audio", st.audio ? "true" : "false");
     if (st.seed !== "") form.append("seed", st.seed);
-    for (const [type, frame] of Object.entries(st.frames)) if (frame) form.append(type, frame.file);
+    for (const [type, frame] of Object.entries(st.frames)) if (frame && (st.ref || spec()?.frames.includes(type))) form.append(type, frame.file);
 
     st.busy = true;
     renderFooter();

@@ -16,11 +16,13 @@ export const config = {
 export const MODEL_GROUPS = [
   ["Smart", ["auto"]],
   ["OpenAI", ["openai/gpt-6.3-astra", "openai/gpt-6.2-sol", "openai/gpt-6-luna", "openai/gpt-5.4-mini", "openai/gpt-4o"]],
-  ["Anthropic", ["anthropic/claude-opus-4.6", "anthropic/claude-sonnet-4.6"]],
+  ["Anthropic", ["anthropic/claude-opus-5.6", "anthropic/claude-sonnet-5.6", "anthropic/claude-haiku-5.5", "anthropic/claude-opus-4.6", "anthropic/claude-sonnet-4.6"]],
   ["Google Gemini", [
+    "google/gemini-4-neon",
+    "google/gemini-3.8-flash",
     "google/gemini-3-flash-preview",
     "google/gemini-2.5-flash-lite",
-    "google/gemini-3.1-flash-lite-preview",
+    "google/gemini-3.1-flash-lite",
   ]],
   ["Google Gemma", [
     "google/gemma-3-4b-it",
@@ -30,26 +32,39 @@ export const MODEL_GROUPS = [
     "google/gemma-4-31b-it",
     "google/gemma-4-31b-it:free",
   ]],
+  ["xAI", ["x-ai/grok-4.7"]],
+  ["DeepSeek", ["deepseek/deepseek-v4.1-flash"]],
   ["Qwen", [
+    "qwen/qwen3.8-flash",
     "qwen/qwen2.5-vl-72b-instruct",
     "qwen/qwen3-vl-8b-instruct",
     "qwen/qwen3-vl-30b-a3b-instruct",
   ]],
   ["Meta", [
+    "meta/muse-ember-1.1",
     "meta-llama/llama-4-maverick",
     "meta-llama/llama-4-scout",
   ]],
-  ["Mistral", ["mistralai/mistral-large-4-0", "mistralai/mistral-small-2603"]],
+  ["Mistral", ["mistralai/mistral-large-4-0", "mistralai/mistral-5-flash", "mistralai/mistral-small-2603"]],
   ["Other", [
+    "z-ai/glm-5.3-flash",
+    "minimax/minimax-m3.1-flash",
     "rekaai/reka-edge",
     "bytedance-seed/seed-2.0-mini",
     "bytedance/ui-tars-1.5-7b",
     "z-ai/glm-4.6v",
-    "moonshotai/kimi-k2.5",
+    "moonshotai/kimi-k3.2-flash",
   ]],
   ["Image generation", [
-    "google/gemini-3-pro-image-preview",
-    "google/gemini-3.1-flash-image-preview",
+    "google/gemini-nano-banana-3",
+    "bytedance-seed/seedream-5-5",
+    "black-forest-labs/flux-3-1-image",
+    "x-ai/grok-imagine-image-2.0",
+    "qwen/qwen-image-3-pro",
+    "meta/muse-image-2",
+    "minimax/minimax-h3-image",
+    "google/gemini-3-pro-image",
+    "google/gemini-3.1-flash-image",
     "google/gemini-3.1-flash-lite-image",
     "openai/gpt-image-2.6-sunburst",
     "black-forest-labs/flux.2-pro",
@@ -64,6 +79,21 @@ export const MODEL_GROUPS = [
     "google/veo-3.1-lite",
     "alibaba/wan-3.0",
     "x-ai/grok-imagine-video-1.5-lite",
+    "bytedance/seedance-2.6",
+    "bytedance/seedance-2.6-flash",
+    "google/veo-3.1",
+    "google/veo-3.1-fast",
+    "google/gemini-omni-1.2-flash",
+    "minimax/hailuo-3",
+    "minimax/hailuo-3-max",
+    "runway/gen-4.5",
+    "black-forest-labs/flux-3-1-video",
+    "alibaba/happywan",
+    "alibaba/happyhorse-1.1",
+    "x-ai/grok-imagine-video-1.5",
+    "meta/muse-video-2",
+    "heygen/heygen-video-1",
+    "tbc/mischief-2",
   ]],
   // Open the music studio (backend MUSIC_MODEL_SPECS); paid with Pro requests.
   ["Music", ["google/lyria-3-clip-preview", "google/lyria-3-pro-preview"]],
@@ -78,26 +108,39 @@ export const MODEL_GROUPS = [
   ]],
 ];
 
+// "75+": how many different models there are, rounded down to 5. Shown on the landing page, in the plans and at
+// sign-in. ":free" variants and the voices of one speech model don't count as separate models.
+// The static pages (index.html, the SEO pages, README) can't use it: update the number there by hand.
+export const MODEL_COUNT = `${Math.floor(new Set(MODEL_GROUPS.flatMap(([, ids]) => ids)
+  .filter((id) => id !== "auto").map((id) => id.replace(/:[^/]+$/, ""))).size / 5) * 5}+`;
+
 // Mirrors MODEL_CREDITS in backend/api/config.py: daily credits a request costs (default 1).
 export const MODEL_CREDITS = {
+  "google/gemini-3.8-flash": 8,
+  "qwen/qwen3.8-flash": 2,
+  "minimax/minimax-m3.1-flash": 2,
   "openai/gpt-5.4-mini": 5,
   "google/gemini-3-flash-preview": 4,
-  "moonshotai/kimi-k2.5": 3,
+  "moonshotai/kimi-k3.2-flash": 3,
   "qwen/qwen2.5-vl-72b-instruct": 3,
-  "google/gemini-3.1-flash-lite-preview": 2,
+  "google/gemini-3.1-flash-lite": 2,
   "z-ai/glm-4.6v": 2,
 };
 export const modelCredits = (id) => MODEL_CREDITS[id] || 1;
 
 export const PREMIUM_MODELS = new Set([
+  "anthropic/claude-opus-5.6",
+  "anthropic/claude-sonnet-5.6",
+  "google/gemini-4-neon",
+  "x-ai/grok-4.7",
   "openai/gpt-6.3-astra",
   "openai/gpt-6.2-sol",
   "anthropic/claude-opus-4.6",
   "anthropic/claude-sonnet-4.6",
   "openai/gpt-4o",
   "mistralai/mistral-large-4-0",
-  "google/gemini-3-pro-image-preview",
-  "google/gemini-3.1-flash-image-preview",
+  "google/gemini-3-pro-image",
+  "google/gemini-3.1-flash-image",
 ]);
 
 // Mirrors WEB_SEARCH_PLANS / WEB_SEARCH_MODELS in backend/api/config.py: web search is for the top

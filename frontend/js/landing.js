@@ -1,4 +1,4 @@
-import { MODEL_GROUPS } from "./config.js";
+import { MODEL_GROUPS, MODEL_COUNT } from "./config.js";
 import { languageSwitch } from "./i18n.js";
 import { SELLER as S, CONTACT_EMAIL } from "./legal.js";
 import { PLANS, PACKS, FREE_PLAN, planFeatures, rubles, refreshPacks, packPromo, countdownText, startCountdowns, yearDeal, YEAR_PERCENT } from "./plans.js";
@@ -34,7 +34,7 @@ const FEATURES = [
 
 const FAQ = [
   ["Can I pay without a subscription?", "Yes. Buy a video pack — 1, 5, 15 or 30 videos — or 5 Pro requests. It's a one-time payment with no automatic charges, works on any plan (the free one too), and nothing expires. The bigger the video pack, the cheaper each video: from 149 ₽ down to 93 ₽."],
-  ["Is there a free plan?", "Yes. Every account gets 25 credits a day with fast models like GPT-6 Luna, Llama 4, Gemma and Mistral, plus a free Pro request every day for a top model, an image, a voice or music, and one free video. Any paid plan unlocks all 30+ models, images, video and voice."],
+  ["Is there a free plan?", `Yes. Every account gets 25 credits a day with fast models like GPT-6 Luna, Llama 4, Gemma and Mistral, plus a free Pro request every day for a top model, an image, a voice or music, and one free video. Any paid plan unlocks all ${MODEL_COUNT} models, images, video and voice.`],
   ["What are credits?", "Your daily allowance. Fast models cost 1 credit per message; stronger ones cost a little more — for example Gemini 3 Flash 4 and GPT-5.4 mini 5. The cost is shown next to every model."],
   ["What is a Pro request?", "Top-tier models like Claude Opus and Sonnet, GPT-4o and Mistral Large — plus image and voice generation — use monthly Pro requests. Videos have their own monthly credits."],
   ["When do they refill?", "Credits refill every day; Pro requests and videos every month — automatically, up to your plan's limit."],
@@ -60,11 +60,9 @@ const ARROW = `<svg viewBox="0 0 24 24" class="l-icon" aria-hidden="true"><path 
 
 export function renderLanding(root, { onLogin, onSignup }) {
   const modelIds = MODEL_GROUPS.flatMap(([, ids]) => ids).filter((id) => id !== "auto");
-  // "bytedance" and "bytedance-seed" are one lab.
-  const providers = new Set(modelIds.map((id) => id.split("/")[0].replace(/-seed$/, "")));
-  // Count distinct models: ":free" variants and voices of one TTS model aren't separate models.
-  const unique = new Set(modelIds.map((id) => id.replace(/:[^/]+$/, "")));
-  const modelCount = `${Math.floor(unique.size / 5) * 5}+`;
+  // "bytedance" and "bytedance-seed" are one lab, "meta" and "meta-llama" too.
+  const providers = new Set(modelIds.map((id) => id.split("/")[0].replace(/-(seed|llama)$/, "")));
+  const modelCount = MODEL_COUNT;
   const textGroups = MODEL_GROUPS.filter(([g]) => !["Smart", "Image generation", "Voice"].includes(g));
 
   const page = document.createElement("div");
@@ -196,7 +194,7 @@ export function renderLanding(root, { onLogin, onSignup }) {
         <div class="l-head reveal">
           <span class="l-kicker">Plans</span>
           <h2>Start free. Upgrade when you're ready.</h2>
-          <p>Credits refill every day; Pro requests and videos every month. Every paid plan unlocks all 30+ models.</p>
+          <p>Credits refill every day; Pro requests and videos every month. Every paid plan unlocks all ${MODEL_COUNT} models.</p>
         </div>
         <div class="l-free reveal">
           <div><strong>Free</strong><b class="l-free-price">${rubles(0)}</b><span>${FREE_PLAN.requests} credits a day with fast models (GPT-6 Luna, Llama 4, Gemma, Mistral) plus a free Pro request every day and one free video. Every paid plan unlocks all models.</span><span class="l-free-perks">Custom GPTs · folders · shared chats · translation · voice input · daily streaks · encrypted history</span></div>

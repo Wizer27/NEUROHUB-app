@@ -66,6 +66,25 @@ async def get_models_stats() -> dict:
 
 
 models_default = {
+    "anthropic/claude-opus-5.6": 0,
+    "anthropic/claude-sonnet-5.6": 0,
+    "anthropic/claude-haiku-5.5": 0,
+    "google/gemini-4-neon": 0,
+    "google/gemini-3.8-flash": 0,
+    "x-ai/grok-4.7": 0,
+    "deepseek/deepseek-v4.1-flash": 0,
+    "qwen/qwen3.8-flash": 0,
+    "meta/muse-ember-1.1": 0,
+    "mistralai/mistral-5-flash": 0,
+    "z-ai/glm-5.3-flash": 0,
+    "minimax/minimax-m3.1-flash": 0,
+    "google/gemini-nano-banana-3": 0,
+    "bytedance-seed/seedream-5-5": 0,
+    "black-forest-labs/flux-3-1-image": 0,
+    "x-ai/grok-imagine-image-2.0": 0,
+    "qwen/qwen-image-3-pro": 0,
+    "meta/muse-image-2": 0,
+    "minimax/minimax-h3-image": 0,
     "google/gemini-3-flash-preview": 0,
     "google/gemini-2.5-flash": 0,
     "openai/gpt-5.4-mini": 0,
@@ -78,12 +97,12 @@ models_default = {
     "anthropic/claude-opus-4.6": 0,
     "anthropic/claude-sonnet-4.6": 0,
     "mistralai/mistral-large-4-0": 0,
-    "google/gemini-3-pro-image-preview": 0,
+    "google/gemini-3-pro-image": 0,
 
     "google/gemini-2.5-flash-lite": 0,
     "google/gemini-2.5-flash-image-preview": 0,
-    "google/gemini-3.1-flash-lite-preview": 0,
-    "google/gemini-3.1-flash-image-preview": 0,
+    "google/gemini-3.1-flash-lite": 0,
+    "google/gemini-3.1-flash-image": 0,
 
     "google/gemma-3-4b-it": 0,
     "google/gemma-3-12b-it": 0,
@@ -106,7 +125,7 @@ models_default = {
     "bytedance-seed/seed-2.0-mini": 0,
     "bytedance/ui-tars-1.5-7b": 0,
     "z-ai/glm-4.6v": 0,
-    "moonshotai/kimi-k2.5": 0,
+    "moonshotai/kimi-k3.2-flash": 0,
 }
 
 
