@@ -1,0 +1,46 @@
+# Russian front server for Veora: visitors talk only to it, it talks to the main server abroad.
+# setup.sh fills in ORIGIN_NAME and R2_ACCOUNT_ID and puts this file on the server.
+
+{
+	# Certificates are requested on the first visit, so a name can be listed here before its DNS points to this server.
+	on_demand_tls {
+		ask http://127.0.0.1:5555/
+	}
+}
+
+# Which names may get a certificate.
+http://127.0.0.1:5555 {
+	bind 127.0.0.1
+	@ours query domain=ru.nexi.center domain=web.nexi.center
+	respond @ours 200
+	respond 403
+}
+
+ru.nexi.center, web.nexi.center {
+	tls {
+		on_demand
+	}
+	encode zstd gzip
+
+	# Pictures, video and audio: presigned links to the private storage. The signature covers the host name.
+	handle_path /media/* {
+		@write not method GET HEAD
+		respond @write 405
+		reverse_proxy https://R2_ACCOUNT_ID.r2.cloudflarestorage.com {
+			header_up Host R2_ACCOUNT_ID.r2.cloudflarestorage.com
+			header_up -Cookie
+			header_up -Authorization
+		}
+	}
+
+	# The site and the API. flush_interval -1: chat answers appear word by word.
+	handle {
+		reverse_proxy https://173.199.92.80 {
+			header_up Host ORIGIN_NAME
+			flush_interval -1
+			transport http {
+				tls_server_name ORIGIN_NAME
+			}
+		}
+	}
+}

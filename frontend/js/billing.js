@@ -247,7 +247,7 @@ export function openOffer(profile, kind = "pro") {
 }
 
 /** Subscription management: plan, next charge, saved card, auto-renewal. */
-export function openPortal() {
+export function openPortal(profile) {
   return modal("Subscription", (close) => {
     const body = h("div", { class: "sub" },
       h("div", { class: "sub-hero skeleton" }, h("span", { class: "skel" }), h("span", { class: "skel skel-small" })),
@@ -279,7 +279,24 @@ export function openPortal() {
       } catch (e) { toast(errorText(e)); }
     }
 
+    // A plan that is on without a YooKassa subscription (a gift, the App Store, an older payment). There is nothing
+    // to manage here, and the server refuses a second plan, so don't offer to choose one.
+    function otherPlan(plan) {
+      const day = String(profile["Date End"] || "").slice(0, 10);
+      const until = /^\d{4}-\d\d-\d\d$/.test(day) ? date(day) : null;
+      return h("div", { class: "sub-empty" },
+        h("span", { class: "sub-empty-icon" }, icon("card")),
+        h("h3", {}, lang === "ru" ? `Тариф ${plan.name} уже подключён` : `You're already on ${plan.name}`),
+        h("p", { class: "muted" }, lang === "ru"
+          ? `${until ? `Действует до ${until.replace(/\.$/, "")}. ` : ""}Он подключён не через ЮKassa, поэтому управлять им здесь нельзя. Новый тариф можно купить, когда закончится этот. Пакеты запросов и видео доступны сейчас.`
+          : `${until ? `Active until ${until}. ` : ""}It wasn't bought through YooKassa, so it can't be managed here. You can buy a new plan when this one ends. Packs are available now.`),
+        h("button", { class: "plan-btn primary", type: "button", onclick: () => { close(); openOffer(profile, "all"); } }, "Buy a pack"),
+        h("p", { class: "muted small" }, `Paid another way or need help? Write to ${CONTACT_EMAIL}.`));
+    }
+
     function empty() {
+      const plan = PLANS.find((p) => profile?.[p.name]);
+      if (plan) return otherPlan(plan);
       return h("div", { class: "sub-empty" },
         h("span", { class: "sub-empty-icon" }, icon("card")),
         h("h3", {}, "No active subscription"),

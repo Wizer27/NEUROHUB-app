@@ -24,7 +24,8 @@ class S3Client():
                  secret_key:str,
                  endpoint_url:str,
                  bucket_name:str,
-                 own_hosts:tuple = ()):
+                 own_hosts:tuple = (),
+                 public_url:str | None = None):
 
         self.config = {
             "aws_access_key_id": access_key,
@@ -34,6 +35,10 @@ class S3Client():
             "config": Config(signature_version = "s3v4", s3 = {"addressing_style": "path"}),
         }
         self.bucket_name = bucket_name
+        # Clients get links on this address (e.g. https://web.nexi.center/media) instead of the storage's own host,
+        # which is slow or cut off in Russia. A proxy there passes /media/* on to the storage. Empty: direct links.
+        self.endpoint = endpoint_url.rstrip("/") + "/"
+        self.public_url = public_url.rstrip("/") + "/" if public_url else None
         self.own_hosts = {h for h in own_hosts if h}
         self.session = get_session()
         # Presigning is pure computation, so a plain botocore client is enough (and cheap to reuse).
@@ -46,6 +51,18 @@ class S3Client():
         async with self.session.create_client("s3", **self.config) as client:
             yield client
 
+    def public(self, url:str) -> str:
+        """The same presigned link through our own address. The signature stays valid: the proxy restores the host."""
+        if self.public_url and url.startswith(self.endpoint):
+            return self.public_url + url[len(self.endpoint):]
+        return url
+
+    def direct(self, url:str) -> str:
+        """Back from public(): the storage's own link, for requests made by the server itself."""
+        if self.public_url and url.startswith(self.public_url):
+            return self.endpoint + url[len(self.public_url):]
+        return url
+
     def key_of(self, value:str | None) -> str | None:
         """Object key for a stored value: a bare key, or an old full URL into our storage.
         Returns None for anything that isn't ours (Google avatars, data: URLs, empty values)."""
@@ -53,7 +70,7 @@ class S3Client():
             return None
         if "://" not in value:
             return value.lstrip("/")
-        parts = urlsplit(value)
+        parts = urlsplit(self.direct(value))
         host = (parts.hostname or "").lower()
         if host not in self.own_hosts and not host.endswith(OUR_HOST_SUFFIXES):
             return None
@@ -64,7 +81,8 @@ class S3Client():
         return path or None
 
     def sign(self, value:str | None, expires:int = SIGN_TTL, cache:bool = True) -> str | None:
-        """Temporary GET link for a stored file; foreign URLs are returned unchanged."""
+        """Temporary GET link for a stored file; foreign URLs are returned unchanged.
+        cache = False is for links fetched by other services: those go straight to the storage."""
         if not value:
             return value
         key = self.key_of(value)
@@ -81,6 +99,7 @@ class S3Client():
             ExpiresIn = expires,
         )
         if cache:
+            url = self.public(url)
             with self._lock:
                 if len(self._cache) >= _MAX_CACHED:
                     stale = [k for k, (_, at) in self._cache.items() if now - at >= SIGN_REUSE]
@@ -92,12 +111,12 @@ class S3Client():
     def sign_download(self, key:str, filename:str, expires:int = 15 * 60) -> str:
         """A link that makes the browser save the file under `filename` instead of opening it."""
         ascii_name = "".join(c if c.isascii() and (c.isalnum() or c in "._-") else "_" for c in filename) or "file"
-        return self._signer.generate_presigned_url(
+        return self.public(self._signer.generate_presigned_url(
             "get_object",
             Params = {"Bucket": self.bucket_name, "Key": key,
                       "ResponseContentDisposition": f'attachment; filename="{ascii_name}"; filename*=UTF-8\'\'{quote(filename)}'},
             ExpiresIn = expires,
-        )
+        ))
 
     def sign_external(self, value:str | None) -> str | None:
         """Short-lived link for a third-party service that has to fetch the file."""

@@ -53,19 +53,17 @@
     @keyframes boot-bar { from { background-position: -100% 0, 0 0; } to { background-position: 200% 0, 0 0; } }
     @media (prefers-reduced-motion: reduce) { .js #app:has(> #seo-copy)::before, .js #app:has(> #seo-copy)::after { animation: none; } }
   </style>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <!-- Fonts and KaTeX styles load without blocking the first paint (Google and cdnjs can be slow from Russia):
+  <!-- Fonts and KaTeX styles load without blocking the first paint (served from this site: Google and cdnjs are slow or cut off in Russia):
        the page shows in the system font and switches when the font arrives. -->
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Onest:wght@500;600;700&family=Manrope:wght@700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Onest:wght@500;600;700&family=Manrope:wght@700&display=swap" rel="stylesheet"></noscript>
+  <link href="vendor/fonts.css" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="vendor/fonts.css" rel="stylesheet"></noscript>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/landing.css">
   <!-- Same library versions as on the CDNs, served from this site: js/app.js only starts after these load. -->
   <script src="vendor/marked.min.js" defer></script>
   <script src="vendor/purify.min.js" defer></script>
   <script src="vendor/highlight.min.js" defer></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="vendor/katex.min.css" media="print" onload="this.media='all'">
   <script src="vendor/katex.min.js" defer></script>
   <script type="module" src="js/app.js"></script>
 </head>

@@ -74,7 +74,7 @@ export function openProfile(state, { logout, onChange }) {
         h("span", {}, `Of these, ${[p["Bonus Requests"] && `${p["Bonus Requests"]} Pro`, p["Bonus Video"] && `${p["Bonus Video"]} video`].filter(Boolean).join(" and ")} are bought or earned — they never expire.`)));
     }
     body.append(streakCard(state, { onChange }));
-    const manageBtn = h("button", { class: "pill-btn ghost", type: "button", onclick: () => openPortal(manageBtn) }, "Manage subscription");
+    const manageBtn = h("button", { class: "pill-btn ghost", type: "button", onclick: () => openPortal(p) }, "Manage subscription");
     body.append(h("div", { class: "billing-row" },
       h("span", { class: "muted small" }, subscribed && p["Date End"]
         ? `Renews or ends on ${formatDate(p["Date End"])}.`

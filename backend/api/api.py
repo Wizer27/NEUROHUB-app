@@ -106,7 +106,9 @@ AWS_CLIENT = S3Client(
     endpoint_url=f"https://{os.getenv('R2_ACCOUNT_ID')}.r2.cloudflarestorage.com",
     bucket_name=os.getenv("R2_BUCKET_NAME"),
     # Old rows keep full links on these hosts; they're turned back into keys when signing.
-    own_hosts=(cloud_front_domain, os.getenv("R2_PUBLIC_DOMAIN"))
+    own_hosts=(cloud_front_domain, os.getenv("R2_PUBLIC_DOMAIN")),
+    # Set once the Russian proxy is running (see deploy/russia/README.md).
+    public_url=os.getenv("FILES_PUBLIC_URL")
 )
 
 
@@ -1834,7 +1836,7 @@ async def readable_file(url:str) -> str:
         raise HTTPException(status_code = status.HTTP_400_BAD_REQUEST, detail = "Unknown file")
     try:
         async with aiohttp.ClientSession(timeout = aiohttp.ClientTimeout(total = 15)) as session:
-            async with session.get(url, headers = {"Range": "bytes=0-0"}) as response:
+            async with session.get(AWS_CLIENT.direct(url), headers = {"Range": "bytes=0-0"}) as response:
                 ok = response.status in (200, 206)
     except Exception:
         ok = False
@@ -1863,7 +1865,7 @@ async def file_blob_handler(request:Request, url:str, user_data:dict = Depends(g
     """The file's bytes through the API, for the phone share sheet when the storage refuses the browser (CORS)."""
     await readable_file(url)
     session = aiohttp.ClientSession(timeout = aiohttp.ClientTimeout(total = 300))
-    response = await session.get(url)
+    response = await session.get(AWS_CLIENT.direct(url))
     if response.status != 200 or (response.content_length or 0) > MAX_PROXY_BYTES:
         response.release()
         await session.close()

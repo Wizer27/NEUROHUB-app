@@ -208,8 +208,7 @@ def page(p):
 <meta property="og:description" content="{esc(p['description'])}">
 <meta property="og:image" content="{BASE}/logo.png">
 <meta property="og:locale" content="ru_RU">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Onest:wght@600&display=swap" rel="stylesheet">
+<link href="/vendor/fonts.css" rel="stylesheet">
 <style>{CSS}</style>
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
 </head>
