@@ -1,7 +1,10 @@
 """Minimal async client for the YooKassa API v3 (https://yookassa.ru/developers/api)."""
+import logging
 import os
 import uuid
 import aiohttp
+
+logger = logging.getLogger(__name__)
 
 API_URL = "https://api.yookassa.ru/v3"
 
@@ -11,7 +14,9 @@ def _auth() -> aiohttp.BasicAuth:
 
 
 class YooKassaError(Exception):
-    pass
+    def __init__(self, message:str, status:int = 0):
+        super().__init__(message)
+        self.status = status
 
 
 async def _request(method:str, path:str, body:dict | None = None, idempotence_key:str | None = None) -> dict:
@@ -23,7 +28,7 @@ async def _request(method:str, path:str, body:dict | None = None, idempotence_ke
         async with session.request(method, f"{API_URL}{path}", json = body, headers = headers) as response:
             data = await response.json(content_type = None)
             if response.status >= 300:
-                raise YooKassaError(f"YooKassa {response.status}: {data}")
+                raise YooKassaError(f"YooKassa {response.status}: {data}", response.status)
             return data
 
 
@@ -68,8 +73,10 @@ async def create_first_payment(value:str, description:str, return_url:str, email
     except YooKassaError as e:
         # Until YooKassa enables recurring payments for the shop it refuses save_payment_method.
         # Take a one-off payment instead: the plan simply won't renew automatically.
-        if "recurring" not in str(e).lower():
+        # The wording of the refusal varies, so any 400/403 gets one try without saving the card.
+        if e.status not in (400, 403) and "recurring" not in str(e).lower():
             raise
+        logger.warning("YOOKASSA: payment that saves the card was refused, retrying without saving it: %s", e)
         body.pop("save_payment_method")
         return await _request("POST", "/payments", body)
 

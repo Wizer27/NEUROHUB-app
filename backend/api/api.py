@@ -5882,7 +5882,7 @@ async def renewal_tick():
             payment = await yookassa_client.create_recurring_payment(
                 plan_value(plan, months), plan_description(plan, months), sub["payment_method_id"],
                 await get_user_email_by_user_id(user_id),
-                {"user_id": user_id, "plan": plan, "months": months, "kind": "renewal"},
+                {"user_id": user_id, "plan": plan, "months": str(months), "kind": "renewal"},
                 idempotence_key = f"renew-{user_id}-{sub['period_end']}-{sub.get('retries') or 0}",
             )
             await save_payment(payment["id"], user_id, plan, plan_value(plan, months), "renewal")
@@ -5935,7 +5935,7 @@ async def yookassa_checkout_handler(request:Request, req:YooKassaCheckout, user_
             raise HTTPException(status_code = status.HTTP_400_BAD_REQUEST, detail = "Account not found")
         payment = await yookassa_client.create_first_payment(
             plan_value(req.plan, req.months), plan_description(req.plan, req.months), f"{SITE_URL}/?checkout=success", email,
-            {"user_id": user_id, "plan": req.plan, "months": req.months, "kind": "initial"},
+            {"user_id": user_id, "plan": req.plan, "months": str(req.months), "kind": "initial"},
         )
         await save_payment(payment["id"], user_id, req.plan, plan_value(req.plan, req.months), "initial")
         return {"payment_url": payment["confirmation"]["confirmation_url"]}
