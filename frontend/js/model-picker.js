@@ -25,6 +25,8 @@ const PROVIDERS = {
   minimax: { name: "MiniMax", color: "#e1185d", mark: "M" },
   runway: { name: "Runway", color: "#111111", mark: "R" },
   heygen: { name: "HeyGen", color: "#6d4aff", mark: "H" },
+  sourceful: { name: "Sourceful", color: "#0d9488", mark: "S" },
+  tencent: { name: "Tencent", color: "#0052d9", mark: "T" },
   tbc: { name: "TBC", color: "#374151", mark: "T" },
   alibaba: { name: "Alibaba", color: "#ff6a00", mark: "W", logo: "alibaba" },
 };
@@ -56,6 +58,17 @@ function provider(id) {
 // Name without the version, the version, and what the model is good for (shown in the menu).
 const MODEL_INFO = {
   auto: ["Auto", "", "Picks the best model for each request"],
+  "anthropic/claude-fable-5.2": ["Claude Fable", "5.2", "Anthropic's most powerful: the hardest tasks and code"],
+  "google/gemini-4-carbon": ["Gemini Carbon", "4", "Google's top model: code and complex reasoning"],
+  "google/gemini-helium": ["Gemini Helium", "", "Newest Gemini: smart answers, documents and photos"],
+  "qwen/qwen4-max": ["Qwen Max", "4", "The strongest Qwen: hard tasks, understands images"],
+  "z-ai/glm-5.4": ["GLM", "5.4", "Flagship GLM: code and reasoning"],
+  "minimax/minimax-m4": ["MiniMax", "M4", "Flagship MiniMax: long, complex tasks"],
+  "moonshotai/kimi-k3.1-pro": ["Kimi Pro", "K3.1", "The strongest Kimi: code and long documents"],
+  "sourceful/riverflow-v2.7-pro": ["Riverflow Pro", "2.7", "Plans the picture first: ads, products, design"],
+  "tencent/hy-image-v3.5-preview": ["Hy Image", "3.5", "New Tencent model: pictures and photo edits"],
+  "bytedance/seedance-2.0": ["Seedance", "2.0", "Full Seedance 2.0: keeps characters consistent, up to 1080p"],
+  "google/lyria-4": ["Lyria", "4", "Newest Google music: full songs up to 5 min"],
   "anthropic/claude-opus-5.6": ["Claude Opus", "5.6", "Newest Claude: hard tasks, code and long texts"],
   "anthropic/claude-sonnet-5.6": ["Claude Sonnet", "5.6", "New Claude for code and writing"],
   "anthropic/claude-haiku-5.5": ["Claude Haiku", "5.5", "Fast Claude for everyday questions"],

@@ -16,9 +16,11 @@ export const config = {
 export const MODEL_GROUPS = [
   ["Smart", ["auto"]],
   ["OpenAI", ["openai/gpt-6.3-astra", "openai/gpt-6.2-sol", "openai/gpt-6-luna", "openai/gpt-5.4-mini", "openai/gpt-4o"]],
-  ["Anthropic", ["anthropic/claude-opus-5.6", "anthropic/claude-sonnet-5.6", "anthropic/claude-haiku-5.5", "anthropic/claude-opus-4.6", "anthropic/claude-sonnet-4.6"]],
+  ["Anthropic", ["anthropic/claude-fable-5.2", "anthropic/claude-opus-5.6", "anthropic/claude-sonnet-5.6", "anthropic/claude-haiku-5.5", "anthropic/claude-opus-4.6", "anthropic/claude-sonnet-4.6"]],
   ["Google Gemini", [
+    "google/gemini-4-carbon",
     "google/gemini-4-neon",
+    "google/gemini-helium",
     "google/gemini-3.8-flash",
     "google/gemini-3-flash-preview",
     "google/gemini-2.5-flash-lite",
@@ -35,6 +37,7 @@ export const MODEL_GROUPS = [
   ["xAI", ["x-ai/grok-4.7"]],
   ["DeepSeek", ["deepseek/deepseek-v4.1-flash"]],
   ["Qwen", [
+    "qwen/qwen4-max",
     "qwen/qwen3.8-flash",
     "qwen/qwen2.5-vl-72b-instruct",
     "qwen/qwen3-vl-8b-instruct",
@@ -47,22 +50,27 @@ export const MODEL_GROUPS = [
   ]],
   ["Mistral", ["mistralai/mistral-large-4-0", "mistralai/mistral-5-flash", "mistralai/mistral-small-2603"]],
   ["Other", [
+    "z-ai/glm-5.4",
     "z-ai/glm-5.3-flash",
+    "minimax/minimax-m4",
     "minimax/minimax-m3.1-flash",
     "rekaai/reka-edge",
     "bytedance-seed/seed-2.0-mini",
     "bytedance/ui-tars-1.5-7b",
     "z-ai/glm-4.6v",
+    "moonshotai/kimi-k3.1-pro",
     "moonshotai/kimi-k3.2-flash",
   ]],
   ["Image generation", [
     "google/gemini-nano-banana-3",
+    "sourceful/riverflow-v2.7-pro",
     "bytedance-seed/seedream-5-5",
     "black-forest-labs/flux-3-1-image",
     "x-ai/grok-imagine-image-2.0",
     "qwen/qwen-image-3-pro",
     "meta/muse-image-2",
     "minimax/minimax-h3-image",
+    "tencent/hy-image-v3.5-preview",
     "google/gemini-3-pro-image",
     "google/gemini-3.1-flash-image",
     "google/gemini-3.1-flash-lite-image",
@@ -76,6 +84,7 @@ export const MODEL_GROUPS = [
   ["Video", [
     "bytedance/seedance-2.0-fast",
     "bytedance/seedance-2.0-mini",
+    "bytedance/seedance-2.0",
     "google/veo-3.1-lite",
     "alibaba/wan-3.0",
     "x-ai/grok-imagine-video-1.5-lite",
@@ -96,7 +105,7 @@ export const MODEL_GROUPS = [
     "tbc/mischief-2",
   ]],
   // Open the music studio (backend MUSIC_MODEL_SPECS); paid with Pro requests.
-  ["Music", ["google/lyria-3-clip-preview", "google/lyria-3-pro-preview"]],
+  ["Music", ["google/lyria-3-clip-preview", "google/lyria-4", "google/lyria-3-pro-preview"]],
   // Mirrors tts_models in backend/api/config.py: "<model>:<voice>".
   ["Voice", [
     "google/gemini-3.8-flash-tts:kore",
@@ -129,6 +138,13 @@ export const MODEL_CREDITS = {
 export const modelCredits = (id) => MODEL_CREDITS[id] || 1;
 
 export const PREMIUM_MODELS = new Set([
+  "anthropic/claude-fable-5.2",
+  "google/gemini-4-carbon",
+  "google/gemini-helium",
+  "qwen/qwen4-max",
+  "z-ai/glm-5.4",
+  "minimax/minimax-m4",
+  "moonshotai/kimi-k3.1-pro",
   "anthropic/claude-opus-5.6",
   "anthropic/claude-sonnet-5.6",
   "google/gemini-4-neon",

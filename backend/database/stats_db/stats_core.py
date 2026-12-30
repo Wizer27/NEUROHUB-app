@@ -66,6 +66,15 @@ async def get_models_stats() -> dict:
 
 
 models_default = {
+    "anthropic/claude-fable-5.2": 0,
+    "google/gemini-4-carbon": 0,
+    "google/gemini-helium": 0,
+    "qwen/qwen4-max": 0,
+    "z-ai/glm-5.4": 0,
+    "minimax/minimax-m4": 0,
+    "moonshotai/kimi-k3.1-pro": 0,
+    "sourceful/riverflow-v2.7-pro": 0,
+    "tencent/hy-image-v3.5-preview": 0,
     "anthropic/claude-opus-5.6": 0,
     "anthropic/claude-sonnet-5.6": 0,
     "anthropic/claude-haiku-5.5": 0,

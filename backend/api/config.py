@@ -234,6 +234,7 @@ models = [
     "openai/gpt-4o",
 
     # ===== ANTHROPIC =====
+    "anthropic/claude-fable-5.2",
     "anthropic/claude-opus-5.6",
     "anthropic/claude-sonnet-5.6",
     "anthropic/claude-haiku-5.5",
@@ -241,7 +242,9 @@ models = [
     "anthropic/claude-sonnet-4.6",
 
     # ===== GOOGLE GEMINI =====
+    "google/gemini-4-carbon",
     "google/gemini-4-neon",
+    "google/gemini-helium",
     "google/gemini-3.8-flash",
     "google/gemini-3-flash-preview",
     "google/gemini-2.5-flash-lite",
@@ -262,6 +265,7 @@ models = [
     "deepseek/deepseek-v4.1-flash",
 
     # ===== QWEN =====
+    "qwen/qwen4-max",
     "qwen/qwen3.8-flash",
     "qwen/qwen2.5-vl-72b-instruct",
     "qwen/qwen3-vl-8b-instruct",
@@ -278,17 +282,27 @@ models = [
     "mistralai/mistral-small-2603",
 
     # ===== OTHER =====
+    "z-ai/glm-5.4",
     "z-ai/glm-5.3-flash",
+    "minimax/minimax-m4",
     "minimax/minimax-m3.1-flash",
     "rekaai/reka-edge",
     "bytedance-seed/seed-2.0-mini",
     "bytedance/ui-tars-1.5-7b",
     "z-ai/glm-4.6v",
+    "moonshotai/kimi-k3.1-pro",
     "moonshotai/kimi-k3.2-flash",
 ]
 
 
 expensive_models = [
+    "anthropic/claude-fable-5.2",
+    "google/gemini-4-carbon",
+    "google/gemini-helium",
+    "qwen/qwen4-max",
+    "z-ai/glm-5.4",
+    "minimax/minimax-m4",
+    "moonshotai/kimi-k3.1-pro",
     "anthropic/claude-opus-5.6",
     "anthropic/claude-sonnet-5.6",
     "google/gemini-4-neon",
@@ -331,12 +345,14 @@ COMPARE_MIN_GAMES = 5              # a model shows up on the leaderboard after t
 
 image_generation_models = [
     "google/gemini-nano-banana-3",
+    "sourceful/riverflow-v2.7-pro",
     "bytedance-seed/seedream-5-5",
     "black-forest-labs/flux-3-1-image",
     "x-ai/grok-imagine-image-2.0",
     "qwen/qwen-image-3-pro",
     "meta/muse-image-2",
     "minimax/minimax-h3-image",
+    "tencent/hy-image-v3.5-preview",
     "google/gemini-3-pro-image",
     "google/gemini-3.1-flash-image",
     "google/gemini-3.1-flash-lite-image",
@@ -349,6 +365,13 @@ image_generation_models = [
 # Reasoning models: they think before answering, so they get a larger token budget and a fixed effort
 # (higher effort = more tokens = more cost per answer).
 REASONING_MODELS = {
+    "anthropic/claude-fable-5.2": "low",
+    "google/gemini-4-carbon": "low",
+    "google/gemini-helium": "low",
+    "qwen/qwen4-max": "low",
+    "z-ai/glm-5.4": "low",
+    "minimax/minimax-m4": "low",
+    "moonshotai/kimi-k3.1-pro": "low",
     "anthropic/claude-opus-5.6": "low",
     "anthropic/claude-sonnet-5.6": "low",
     "anthropic/claude-haiku-5.5": "low",
@@ -390,12 +413,14 @@ RENEWAL_RETRIES = 3          # failed auto-renewal attempts (one a day) before t
 # One image costs 1 premium request (2 at high resolution).
 IMAGE_MODEL_SPECS = {
     "google/gemini-nano-banana-3": {"name": "Nano Banana 3", "note": "Newest Google: precise edits and clear text"},
+    "sourceful/riverflow-v2.7-pro": {"name": "Riverflow 2.7 Pro", "note": "Plans the picture first: ads, products, design"},
     "bytedance-seed/seedream-5-5": {"name": "Seedream 5.5", "note": "Realistic photos and posters"},
     "black-forest-labs/flux-3-1-image": {"name": "FLUX 3.1", "note": "Sharp detail and natural light"},
     "x-ai/grok-imagine-image-2.0": {"name": "Grok Imagine 2.0", "note": "Bold, creative pictures"},
     "qwen/qwen-image-3-pro": {"name": "Qwen Image 3 Pro", "note": "Posters with a lot of text"},
     "meta/muse-image-2": {"name": "Muse Image 2", "note": "Quick pictures in any style"},
     "minimax/minimax-h3-image": {"name": "MiniMax H3 Image", "note": "Characters and illustrations"},
+    "tencent/hy-image-v3.5-preview": {"name": "Hy Image 3.5", "note": "New Tencent model: pictures and photo edits"},
     "google/gemini-3-pro-image": {"name": "Nano Banana Pro", "note": "Best quality, understands complex scenes"},
     "google/gemini-3.1-flash-image": {"name": "Nano Banana 2", "note": "Fast, great at editing photos"},
     "google/gemini-3.1-flash-lite-image": {"name": "Nano Banana Lite", "note": "Cheapest and fastest"},
@@ -414,12 +439,14 @@ MAX_IMAGE_PROMPT = 2000
 # These return only an image (no text part), so they need modalities ["image"].
 IMAGE_ONLY_MODELS = {
     "google/gemini-nano-banana-3",
+    "sourceful/riverflow-v2.7-pro",
     "bytedance-seed/seedream-5-5",
     "black-forest-labs/flux-3-1-image",
     "x-ai/grok-imagine-image-2.0",
     "qwen/qwen-image-3-pro",
     "meta/muse-image-2",
     "minimax/minimax-h3-image",
+    "tencent/hy-image-v3.5-preview",
     "openai/gpt-image-2.6-sunburst",
     "black-forest-labs/flux.2-pro",
     "bytedance-seed/seedream-4.5",
@@ -444,6 +471,16 @@ VIDEO_MODEL_SPECS = {
         "name": "Seedance 2.0 Mini",
         "note": "Lighter and cheaper, great for drafts",
         "resolutions": ["480p", "720p"],
+        "aspect_ratios": ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"],
+        "durations": list(range(4, 16)),
+        "frames": ["first_frame", "last_frame"],
+        "audio": True,
+    },
+    "bytedance/seedance-2.0": {
+        "price": {"480p": 0.068, "720p": 0.152, "1080p": 0.375},
+        "name": "Seedance 2.0",
+        "note": "Full Seedance 2.0: keeps characters consistent, up to 1080p",
+        "resolutions": ["480p", "720p", "1080p"],
         "aspect_ratios": ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"],
         "durations": list(range(4, 16)),
         "frames": ["first_frame", "last_frame"],
@@ -637,13 +674,18 @@ VIDEO_MODEL_SPECS.update({
     },
 })
 video_generation_models = list(VIDEO_MODEL_SPECS)
-# Music studio (Google Lyria 3 on OpenRouter). Paid with premium requests: OpenRouter charges
-# $0.04 per 30-second clip and $0.08 per full song.
+# Music studio (Google Lyria on OpenRouter). Paid with premium requests: OpenRouter charges
+# $0.04 per 30-second clip, $0.08 per full Lyria 3 song and $0.10 per Lyria 4 song.
 MUSIC_MODEL_SPECS = {
     "google/lyria-3-clip-preview": {
         "name": "Lyria 3 Clip",
         "note": "30-second clips, quick ideas",
         "cost": 1,
+    },
+    "google/lyria-4": {
+        "name": "Lyria 4",
+        "note": "Newest Google music: full songs up to 5 min",
+        "cost": 2,
     },
     "google/lyria-3-pro-preview": {
         "name": "Lyria 3 Pro",
