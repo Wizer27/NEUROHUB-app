@@ -52,9 +52,10 @@ from backend.api.config import MUSIC_MODEL_SPECS,music_generation_models,MAX_MUS
 from backend.api.config import IMAGE_MODEL_SPECS,IMAGE_ASPECT_RATIOS,IMAGE_RESOLUTIONS,IMAGE_MAX_VARIANTS,IMAGE_MAX_REFERENCES,MAX_IMAGE_PROMPT
 from backend.database.images_db.images_core import migrate_images_table,create_image_job,set_image_job_result,get_user_image_jobs,get_image_job,delete_image_job
 from backend.database.payments_db.payments_core import migrate_payments_tables,save_payment,get_payment as get_yk_payment,claim_payment,set_payment_status,get_subscription,upsert_subscription,due_subscriptions
+from backend.database.partners_db.partners_core import migrate_partners_tables,get_partner,get_partner_by_email,had_plan_payment,record_sale,get_sales,sale_status,totals as partner_totals,discounted
 from backend.api import yookassa_client
 from backend.api.images_util import to_model_format,fit_for_video,sniff_image_type,data_url,UnsupportedImage
-from backend.api.config import MODEL_SUCCESSORS,HELPER_MODEL,PLAN_PRICES_RUB,PLAN_PRICES_YEAR_RUB,PLAN_YEAR_DAYS,PLAN_TITLES,RENEWAL_RETRIES,REASONING_MODELS,WEB_SEARCH_RESULTS,WEB_SEARCH_CREDITS,WEB_SEARCH_PLANS,WEB_SEARCH_MODELS,WATERMARK_PLANS
+from backend.api.config import MODEL_SUCCESSORS,HELPER_MODEL,PLAN_PRICES_RUB,PLAN_PRICES_YEAR_RUB,PLAN_YEAR_DAYS,PLAN_TITLES,RENEWAL_RETRIES,PARTNER_HOLD_DAYS,PARTNER_MIN_PAYOUT,REASONING_MODELS,WEB_SEARCH_RESULTS,WEB_SEARCH_CREDITS,WEB_SEARCH_PLANS,WEB_SEARCH_MODELS,WATERMARK_PLANS
 from backend.api.watermark import add_watermark,mark_layer_png
 from backend.api.file_text import extract_text,extension,UnsupportedFile,DOC_EXTENSIONS
 from backend.api.config import VOICE_CHAT_VOICES,VOICE_CHAT_PLANS,VOICE_CHAT_MODEL,VOICE_CHAT_RULES,VOICE_CHAT_PREVIEW,VOICE_CHAT_MAX_CHARS
@@ -138,7 +139,7 @@ app = FastAPI()
 @app.on_event("startup")
 async def run_migrations():
     # Adds columns that create_all can't add to existing tables. Safe to run every start (IF NOT EXISTS).
-    for migrate in (migrate_main_table, migrate_voices_table, migrate_streak_table, migrate_videos_table, migrate_links_table, migrate_music_table, migrate_images_table, migrate_payments_tables, migrate_notify_tables):
+    for migrate in (migrate_main_table, migrate_voices_table, migrate_streak_table, migrate_videos_table, migrate_links_table, migrate_music_table, migrate_images_table, migrate_payments_tables, migrate_partners_tables, migrate_notify_tables):
         try:
             await migrate()
         except Exception:
@@ -5813,6 +5814,9 @@ async def apply_yookassa_payment(payment:dict):
 
     today = datetime.now().date()
     if payment.get("status") == "succeeded" and payment.get("paid"):
+        # Before the claim: if this fails, YooKassa's next notification tries again (repeats don't add a second sale).
+        if metadata.get("promo") and kind == "initial":
+            await record_sale(payment_id, metadata["promo"], user_id, plan, months, round(float(payment["amount"]["value"])))
         if not await claim_payment(payment_id, "succeeded"):
             return   # already applied
         # A new period starts today, or where the paid one ends (switching from monthly to yearly).
@@ -5916,6 +5920,19 @@ async def start_renewals():
 class YooKassaCheckout(BaseModel):
     plan:str
     months:int = 1     # 1 or 12
+    promo:Optional[str] = None
+
+
+async def usable_promo(code:str, user_id:str, email:str | None) -> dict:
+    """The partner behind a promo code this user may use now; a 400 with the reason otherwise."""
+    partner = await get_partner(code, active_only = True)
+    if not partner:
+        raise HTTPException(status_code = status.HTTP_400_BAD_REQUEST, detail = "Promo code not found")
+    if partner["email"] == (email or "").strip().lower():
+        raise HTTPException(status_code = status.HTTP_400_BAD_REQUEST, detail = "Own promo code")
+    if await had_plan_payment(user_id):
+        raise HTTPException(status_code = status.HTTP_400_BAD_REQUEST, detail = "Promo code is for the first plan")
+    return partner
 
 
 @app.post("/yookassa/checkout")
@@ -5935,17 +5952,65 @@ async def yookassa_checkout_handler(request:Request, req:YooKassaCheckout, user_
         email = await get_user_email_by_user_id(user_id)
         if not email:
             raise HTTPException(status_code = status.HTTP_400_BAD_REQUEST, detail = "Account not found")
+        value = plan_value(req.plan, req.months)
+        metadata = {"user_id": user_id, "plan": req.plan, "months": str(req.months), "kind": "initial"}
+        if req.promo:
+            # Only this payment is cheaper: renewals charge plan_value().
+            partner = await usable_promo(req.promo, user_id, email)
+            value = f"{discounted(plan_price(req.plan, req.months), partner['discount']):.2f}"
+            metadata["promo"] = partner["code"]
         payment = await yookassa_client.create_first_payment(
-            plan_value(req.plan, req.months), plan_description(req.plan, req.months), f"{SITE_URL}/?checkout=success", email,
-            {"user_id": user_id, "plan": req.plan, "months": str(req.months), "kind": "initial"},
+            value, plan_description(req.plan, req.months), f"{SITE_URL}/?checkout=success", email, metadata,
         )
-        await save_payment(payment["id"], user_id, req.plan, plan_value(req.plan, req.months), "initial")
+        await save_payment(payment["id"], user_id, req.plan, value, "initial")
         return {"payment_url": payment["confirmation"]["confirmation_url"]}
     except HTTPException:
         raise
     except Exception:
         logger.exception("YOOKASSA CHECKOUT ERROR")
         raise HTTPException(status_code = status.HTTP_502_BAD_GATEWAY, detail = "Payment service is unavailable")
+
+
+# --- PARTNERS (bloggers with a promo code; the owner manages them in the Telegram bot) ---
+
+@app.get("/promo/{code}")
+@limiter.limit("30/minute")
+async def promo_handler(request:Request, code:str):
+    """For the landing page: does the code from a partner's link work, and what does it give."""
+    partner = await get_partner(code, active_only = True)
+    return {"result": {"code": partner["code"], "discount": partner["discount"]} if partner else None}
+
+
+class PromoCheck(BaseModel):
+    code:str
+
+
+@app.post("/promo/check")
+@limiter.limit("20/minute")
+async def promo_check_handler(request:Request, req:PromoCheck, user_data:dict = Depends(get_current_user)):
+    """Can this user pay with the code? Same rules as the checkout."""
+    user_id = user_data["user_id"]
+    partner = await usable_promo(req.code, user_id, await get_user_email_by_user_id(user_id))
+    return {"code": partner["code"], "discount": partner["discount"]}
+
+
+@app.get("/partner")
+@limiter.limit("30/minute")
+async def partner_handler(request:Request, user_data:dict = Depends(get_current_user)):
+    """The partner's own page: code, terms, sales (nothing about who bought). None for everyone else."""
+    partner = await get_partner_by_email(await get_user_email_by_user_id(user_data["user_id"]))
+    if not partner:
+        return {"result": None}
+    sales = await get_sales(partner["code"])
+    return {"result": {
+        **{k: partner[k] for k in ("code", "active", "discount", "share_month", "share_year")},
+        "hold_days": PARTNER_HOLD_DAYS, "min_payout": PARTNER_MIN_PAYOUT,
+        "totals": partner_totals(sales),
+        "sales": [{
+            "date": sale["created_at"].isoformat(), "plan": PLAN_TITLES.get(sale["plan"], sale["plan"]), "months": sale["months"],
+            "amount": sale["amount"], "commission": sale["commission"], "status": sale_status(sale),
+        } for sale in sales[:50]],
+    }}
 
 
 class YooKassaPack(BaseModel):

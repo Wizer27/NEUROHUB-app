@@ -7,6 +7,7 @@ import { BASE_THEMES, CUSTOM_THEMES, BUBBLES, hasPerks, loadPrefs, savePrefs, ap
 import { languageSwitch } from "./i18n.js";
 import { streakCard } from "./streak.js";
 import { creditsMeter } from "./credits-meter.js";
+import { partnerSection } from "./partner.js";
 
 export function openProfile(state, { logout, onChange }) {
   return modal("Account", (close) => {
@@ -84,7 +85,7 @@ export function openProfile(state, { logout, onChange }) {
         subscribed ? manageBtn : h("button", { class: "pill-btn glow", type: "button", onclick: () => openPlans(p) },
           h("span", { class: "pill-spark", "aria-hidden": "true" }, icon("spark")), "Upgrade plan"))));
 
-    body.append(inviteSection(), notifySection());
+    body.append(partnerSection(), inviteSection(), notifySection());
 
     body.append(appearanceSection(state));
 

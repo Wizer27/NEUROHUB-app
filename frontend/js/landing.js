@@ -1,6 +1,7 @@
 import { MODEL_GROUPS, MODEL_COUNT } from "./config.js";
 import { languageSwitch } from "./i18n.js";
 import { SELLER as S, CONTACT_EMAIL } from "./legal.js";
+import { landingPromo } from "./partner.js";
 import { PLANS, PACKS, FREE_PLAN, planFeatures, rubles, refreshPacks, packPromo, countdownText, startCountdowns, yearDeal, YEAR_PERCENT } from "./plans.js";
 
 // Seller details required for payments (YooKassa) and consumer law (data lives in legal.js).
@@ -92,6 +93,7 @@ export function renderLanding(root, { onLogin, onSignup }) {
           </div>
           <div class="l-emblem-core"><img src="logo.svg" alt="" width="64" height="64"></div>
         </div>
+        <div class="l-code-slot"></div>
         <div class="l-promo-slot"></div>
         <span class="l-eyebrow"><b>New</b>${modelCount} models · images · video · voice</span>
         <h1>Ask <span class="l-rot" aria-hidden="true">${ROTATING.map(([logo, name], i) => `<span${i === 0 ? ' class="on"' : ""}>${mark(logo)}${name}</span>`).join("")}</span><br><span class="l-novpn">No VPN.</span> <span class="l-dim">One subscription.</span></h1>
@@ -294,6 +296,7 @@ export function renderLanding(root, { onLogin, onSignup }) {
   }
   addEventListener("veora:packs", drawPromo);
   refreshPacks(false);
+  landingPromo(page.querySelector(".l-code-slot"));
   document.documentElement.classList.add("landing-mode");
 
   // Buttons → auth screens.

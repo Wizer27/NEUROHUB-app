@@ -2862,3 +2862,21 @@ button.promo-banner:hover { background: color-mix(in srgb, var(--accent) 16%, va
 .vc-lock .icon { width: 12px; height: 12px; }
 @media (max-height: 560px) { .vc-caption { height: 1.5em; -webkit-line-clamp: 1; margin: 4px 0; } .vc-orb { width: 38vh; } }
 @media (prefers-reduced-motion: reduce) { .voice-chat, .vc-voices { animation: none; } }
+
+/* Promo code above the plans, and the partner's page in the account */
+.promo-code { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.promo-code-form { display: flex; gap: 8px; width: 100%; max-width: 320px; }
+.promo-code-form .input { flex: 1; min-width: 0; text-transform: uppercase; }
+.promo-code-form .input::placeholder { text-transform: none; }
+.promo-code-on { display: inline-flex; align-items: center; gap: 8px; color: var(--ok); font-size: 14px; font-weight: 600; }
+.promo-code-on .icon { width: 16px; height: 16px; flex: none; }
+.plan-promo { margin: 0; color: var(--ok); font-size: 12.5px; }
+.partner[hidden] { display: none; }
+.partner-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.partner-stat { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 10px; background: var(--bg-elev); }
+.partner-stat small, .partner-sales small { color: var(--muted); font-size: 12px; }
+.partner-sales { display: flex; flex-direction: column; gap: 6px; max-height: 240px; margin: 0; padding: 0; overflow-y: auto; list-style: none; font-size: 13.5px; }
+.partner-sales li { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+.partner-sales .grow { flex: 1; min-width: 0; }
+.partner-sales .refunded strong { text-decoration: line-through; color: var(--muted); }
+@media (max-width: 520px) { .partner-stats { grid-template-columns: repeat(2, 1fr); } }

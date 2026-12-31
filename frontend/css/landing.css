@@ -300,7 +300,7 @@ html.landing-mode #app { height: auto; }
 .countdown { font-variant-numeric: tabular-nums; }
 
 /* the sale at the top of the page */
-.l-promo-slot:empty { display: none; }
+.l-promo-slot:empty, .l-code-slot:empty { display: none; }
 .l-promo {
   display: inline-flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 6px 10px; margin-bottom: 14px; padding: 7px 14px 7px 7px;
   border-radius: 999px; background: #fff1f0; border: 1px solid #fecaca; color: #7f1d1d; font-size: 14px; text-decoration: none;

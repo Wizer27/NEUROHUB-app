@@ -3,6 +3,7 @@ import { h, icon, modal, toast, errorText, confirmModal } from "./dom.js";
 import { lang } from "./i18n.js";
 import { PLANS, PACKS, planFeatures, rubles, refreshPacks, packPromo, countdownText, startCountdowns, yearDeal, YEAR_PERCENT } from "./plans.js";
 import { CONTACT_EMAIL } from "./legal.js";
+import { promoBox, promoPrice } from "./partner.js";
 
 const PLAN_NAMES = Object.fromEntries(PLANS.map((p) => [p.id, p.name]));
 // Payments go through YooKassa (Russian cards and SBP). false shows a "coming soon" notice instead.
@@ -13,6 +14,7 @@ export function openPlans(profile, months = 1) {
   const currentPlan = PLANS.find((p) => profile?.[p.name])?.id;
   // Someone on a monthly plan may pay the same plan for a year; we learn the period from the subscription.
   let currentMonths = currentPlan ? null : 1;
+  let promo = null;   // { code, discount }: lowers the first payment only
   return modal("Choose your plan", () => {
     const note = h("p", { class: "muted small" });
     const drawNote = () => note.replaceChildren(currentPlan
@@ -29,6 +31,9 @@ export function openPlans(profile, months = 1) {
         h("span", {}, "We're connecting payment by Russian cards and SBP. Subscriptions will open in the next few days.")));
 
     const grid = h("div", { class: "plans-grid" });
+    // The discount is for the first payment: show the usual price that comes after it.
+    const promoNote = (price) => promo && h("p", { class: "plan-promo" },
+      lang === "ru" ? `Первая оплата, дальше ${rubles(price)}` : `First payment, then ${rubles(price)}`);
     const card = (plan) => {
       const current = plan.id === currentPlan;
       const toYear = current && months === 12 && currentMonths === 1;
@@ -47,7 +52,7 @@ export function openPlans(profile, months = 1) {
           btn.disabled = true;
           btn.textContent = "Opening payment…";
           try {
-            const { payment_url } = await api.yookassaCheckout(plan.id, months);
+            const { payment_url } = await api.yookassaCheckout(plan.id, months, promo?.code);
             location.href = payment_url;
           } catch (e) {
             toast(errorText(e));
@@ -62,10 +67,11 @@ export function openPlans(profile, months = 1) {
         h("p", { class: "plan-note" }, plan.note),
         months === 12
           ? h("div", { class: "plan-price year" },
-            h("div", {}, h("strong", {}, rubles(plan.year)), h("span", {}, "/ year")),
+            h("div", {}, h("strong", {}, rubles(promoPrice(plan.year, promo))), h("span", {}, "/ year")),
+            promoNote(plan.year),
             h("small", {}, h("s", {}, rubles(plan.rub * 12)), h("span", {}, `${rubles(deal.perMonth)} a month`),
               h("b", { class: "plan-save" }, `Save ${rubles(deal.save)}`)))
-          : h("div", { class: "plan-price" }, h("strong", {}, rubles(plan.rub)), h("span", {}, "/ month")),
+          : [h("div", { class: "plan-price" }, h("strong", {}, rubles(promoPrice(plan.rub, promo))), h("span", {}, "/ month")), promoNote(plan.rub)],
         h("ul", {},
           h("li", {}, `${plan.requests} credits / day · all models`),
           h("li", {}, `${plan.premium} Pro requests / month`),
@@ -88,7 +94,8 @@ export function openPlans(profile, months = 1) {
       card.style.setProperty("--my", `${e.clientY - r.top}px`);
     });
 
-    return h("div", { class: "stack plans" }, soon, compareNote(), periods, grid,
+    return h("div", { class: "stack plans" }, soon, compareNote(), periods,
+      !currentPlan && promoBox((p) => { promo = p; draw(); }), grid,
       h("div", { class: "plans-foot" }, note, plansConsent()),
       h("h3", { class: "packs-title" }, "No subscription? Buy a pack"),
       packsGrid());

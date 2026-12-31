@@ -241,7 +241,11 @@ export const api = {
   videoModels: () => request("/videos/models"),
   musicModels: () => request("/music/models"),
   imageModels: () => request("/images/models"),
-  yookassaCheckout: (plan, months = 1) => post("/yookassa/checkout", { plan, months }),
+  yookassaCheckout: (plan, months = 1, promo = undefined) => post("/yookassa/checkout", { plan, months, promo }),
+  // Bloggers' promo codes: does it exist (landing), can this account use it, the partner's own sales.
+  promo: (code) => request(`/promo/${encodeURIComponent(code)}`, { auth: false }),
+  promoCheck: (code) => post("/promo/check", { code }),
+  partner: () => request("/partner"),
   yookassaSubscription: () => request("/yookassa/subscription"),
   yookassaCancel: () => post("/yookassa/cancel", {}),
   yookassaResume: () => post("/yookassa/resume", {}),

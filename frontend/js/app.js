@@ -8,6 +8,7 @@ import { resetAppearance, cachePerks } from "./appearance.js";
 import { renderSharedChat, SHARE_PARAM } from "./share.js";
 import { renderLegal, LEGAL_ROUTES } from "./legal.js";
 import { renderBanned } from "./ban.js";
+import { rememberPromo } from "./partner.js";
 
 const root = document.getElementById("app");
 let cleanup = null;
@@ -120,5 +121,6 @@ setOnLogout(logout);
 setOnBanned(showBanned);
 startI18n();   // before the first render, so nothing flashes in English
 rememberRef();
+rememberPromo();
 start();
 listenForInstall();

@@ -407,6 +407,13 @@ PLAN_TITLES = {"starter": "Starter", "basic": "Basic", "plus": "Plus", "premium"
 # Pro requests and videos still refill every 30 days, the plan just lasts PLAN_YEAR_DAYS.
 PLAN_PRICES_YEAR_RUB = {"starter": 4790, "basic": 8490, "plus": 17990, "premium": 28690, "max": 57490, "elite": 124690}
 PLAN_YEAR_DAYS = 365
+# Bloggers with a promo code (terms for new partners; each partner keeps the terms they started with).
+PARTNER_DISCOUNT = 10        # % off the buyer's first plan payment
+PARTNER_SHARE_MONTH = 40     # % of that payment for the partner: monthly plan
+PARTNER_SHARE_YEAR = 20      # yearly plan
+PARTNER_HOLD_DAYS = 14       # a sale is paid out after this many days (refunds)
+PARTNER_MIN_PAYOUT = 1000    # rubles
+PARTNER_GIFT_PLAN = "premium"   # the free 30 days a partner gets to try Veora
 RENEWAL_RETRIES = 3          # failed auto-renewal attempts (one a day) before the plan ends
 
 # Photo studio: every image model goes through OpenRouter's Images API (POST /api/v1/images).

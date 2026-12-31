@@ -16,12 +16,13 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 # The keys live next to the API (backend/api/.env), not in backend/bot.
 load_dotenv(os.path.join(os.path.dirname(__file__), "..", "api", ".env"))
 
-from backend.api.config import SUBSCRIPTIONS, PLAN_PRICES_RUB, PLAN_TITLES
+from backend.api.config import SUBSCRIPTIONS, PLAN_PRICES_RUB, PLAN_TITLES, PARTNER_MIN_PAYOUT
 from backend.database.main_database.main_core import get_all_table, count_users, get_all_user_state
 from backend.database.stats_db.stats_core import get_models_stats
 from backend.database.ban_db.ban_core import ban_user, get_ban_info, unban_user
 from backend.bot.data_gather import get_all_user_messages
-from backend.bot import health
+from backend.bot import health, partners
+from backend.database.partners_db.partners_core import migrate_partners_tables
 
 
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
@@ -58,6 +59,16 @@ class UserAction(CallbackData, prefix = "a"):
 
 class Search(StatesGroup):
     query = State()
+
+
+class NewPartner(StatesGroup):
+    details = State()
+
+
+class PartnerAction(CallbackData, prefix = "r"):
+    action:str   # "card" | "toggle" | "gift" | "payout" | "paid"
+    code:str
+    amount:int = 0
 
 
 # ---------- helpers ----------
@@ -102,7 +113,8 @@ def main_menu():
     kb.button(text = "👥 Все пользователи", callback_data = UsersPage(kind = "all", page = 0))
     kb.button(text = "💎 Подписчики", callback_data = UsersPage(kind = "paid", page = 0))
     kb.button(text = "🔍 Найти пользователя", callback_data = Menu(action = "search"))
-    kb.adjust(3, 2, 1)
+    kb.button(text = "🤝 Партнёры", callback_data = Menu(action = "partners"))
+    kb.adjust(3, 2, 2)
     return kb.as_markup()
 
 
@@ -433,6 +445,127 @@ async def search_query(message:Message, state:FSMContext):
     await message.answer(f"🔍 Найдено: <b>{len(found)}</b>{more}", reply_markup = kb.as_markup())
 
 
+# ---------- partners ----------
+
+def rub(amount:int) -> str:
+    return f"{amount:,} ₽".replace(",", " ")
+
+
+@dp.callback_query(Menu.filter(F.action == "partners"))
+async def partners_list(callback:CallbackQuery, state:FSMContext):
+    await state.clear()
+    rows = await partners.overview()
+    kb = InlineKeyboardBuilder()
+    for partner, total in rows[:50]:
+        mark = "💸" if total["due"] >= PARTNER_MIN_PAYOUT else "🤝" if partner["active"] else "⏸"
+        kb.button(text = f"{mark} {partner['code']} · продаж {total['count']} · к выплате {rub(total['due'])}"[:60],
+                  callback_data = PartnerAction(action = "card", code = partner["code"]))
+    kb.button(text = "➕ Добавить", callback_data = Menu(action = "newpartner"))
+    kb.button(text = "⬅️ Меню", callback_data = Menu(action = "home"))
+    kb.adjust(1)
+    await show(callback, (
+        f"🤝 <b>Партнёры</b>: {len(rows)}\n\n"
+        f"Продаж: <b>{sum(t['count'] for _, t in rows)}</b>\n"
+        f"К выплате: <b>{rub(sum(t['due'] for _, t in rows))}</b>\n"
+        f"💸 — накопилось от {rub(PARTNER_MIN_PAYOUT)}, пора платить"
+    ), kb.as_markup())
+
+
+@dp.callback_query(Menu.filter(F.action == "newpartner"))
+async def partner_new(callback:CallbackQuery, state:FSMContext):
+    await state.set_state(NewPartner.details)
+    await show(callback, (
+        "➕ Отправьте почту блогера и промокод через пробел, например:\n<code>blogger@mail.ru NEURO10</code>\n\n"
+        "Код: латинские буквы и цифры, от 3 до 20. С этой почтой блогер входит на сайт и видит свои продажи в аккаунте."
+    ), back_menu())
+
+
+@dp.message(NewPartner.details)
+async def partner_create(message:Message, state:FSMContext):
+    error, code = await partners.create(message.text or "")
+    if error:
+        return await message.answer(f"⚠️ {error}", reply_markup = back_menu())
+    await state.clear()
+    print(f"[+] PARTNER : {code} by {message.from_user.id}")
+    await send_partner_card(message, code)
+
+
+async def send_partner_card(target:Message | CallbackQuery, code:str):
+    data = await partners.card(code)
+    if not data:
+        return await show(target, "Партнёр не найден", back_menu())
+    partner, total, account = data
+    kb = InlineKeyboardBuilder()
+    if total["due"]:
+        kb.button(text = f"💸 Выплатить {rub(total['due'])}", callback_data = PartnerAction(action = "payout", code = code))
+    kb.button(text = "🎁 Premium на 30 дней", callback_data = PartnerAction(action = "gift", code = code))
+    kb.button(text = "⏸ Выключить код" if partner["active"] else "▶️ Включить код", callback_data = PartnerAction(action = "toggle", code = code))
+    kb.button(text = "⬅️ Партнёры", callback_data = Menu(action = "partners"))
+    kb.adjust(1)
+    await show(target, (
+        f"🤝 <b>{escape(code)}</b> {'' if partner['active'] else '(выключен)'}\n"
+        f"Почта: <code>{escape(partner['email'])}</code>\n"
+        f"На сайте: {plan_title(account) if account else 'ещё не зарегистрирован'}\n"
+        f"Ссылка: <code>{partners.SITE_URL}/?promo={escape(code)}</code>\n\n"
+        f"Скидка {partner['discount']}% · доля {partner['share_month']}% с месяца, {partner['share_year']}% с года\n\n"
+        f"Продаж: <b>{total['count']}</b>\n"
+        f"На проверке: <b>{rub(total['hold'])}</b>\n"
+        f"К выплате: <b>{rub(total['due'])}</b>\n"
+        f"Выплачено: <b>{rub(total['paid'])}</b>"
+    ), kb.as_markup())
+
+
+@dp.callback_query(PartnerAction.filter(F.action == "card"))
+async def partner_card(callback:CallbackQuery, callback_data:PartnerAction):
+    await send_partner_card(callback, callback_data.code)
+
+
+@dp.callback_query(PartnerAction.filter(F.action == "toggle"))
+async def partner_toggle(callback:CallbackQuery, callback_data:PartnerAction):
+    await partners.toggle(callback_data.code)
+    await send_partner_card(callback, callback_data.code)
+
+
+@dp.callback_query(PartnerAction.filter(F.action == "gift"))
+async def partner_gift(callback:CallbackQuery, callback_data:PartnerAction):
+    error = await partners.gift(callback_data.code)
+    print(f"[+] PARTNER GIFT : {callback_data.code} by {callback.from_user.id} -> {error or 'ok'}")
+    if error:
+        return await callback.answer(error, show_alert = True)
+    await callback.answer("Premium открыт на 30 дней")
+    await send_partner_card(callback, callback_data.code)
+
+
+@dp.callback_query(PartnerAction.filter(F.action == "payout"))
+async def partner_payout(callback:CallbackQuery, callback_data:PartnerAction):
+    """Asks YooKassa about refunds first, then shows the sum to confirm."""
+    code = callback_data.code
+    try:
+        refunds = await partners.check_refunds(code)
+    except Exception as e:
+        return await show(callback, f"⚠️ ЮKassa не ответила, возвраты не проверены: {short(e, 200)}", back_menu())
+    partner, total, _ = await partners.card(code)
+    kb = InlineKeyboardBuilder()
+    if total["due"]:
+        kb.button(text = f"✅ Я перевёл {rub(total['due'])}", callback_data = PartnerAction(action = "paid", code = code, amount = total["due"]))
+    kb.button(text = "⬅️ Назад", callback_data = PartnerAction(action = "card", code = code))
+    kb.adjust(1)
+    await show(callback, (
+        f"💸 <b>Выплата {escape(code)}</b>\n\nСумма: <b>{rub(total['due'])}</b>\nПочта: <code>{escape(partner['email'])}</code>\n"
+        + (f"Возвратов найдено и вычтено: {refunds}\n" if refunds else "Возвратов нет\n")
+        + "\nБот деньги не переводит. Переведите сами, потом нажмите кнопку."
+    ), kb.as_markup())
+
+
+@dp.callback_query(PartnerAction.filter(F.action == "paid"))
+async def partner_paid(callback:CallbackQuery, callback_data:PartnerAction):
+    ok = await partners.mark_paid_out(callback_data.code, callback_data.amount)
+    print(f"[+] PARTNER PAID : {callback_data.code} {callback_data.amount} by {callback.from_user.id} -> {ok}")
+    if not ok:
+        await callback.answer("Сумма изменилась, проверьте ещё раз", show_alert = True)
+    await send_partner_card(callback, callback_data.code)
+
+
 @dp.message()
 async def fallback(message:Message):
     await message.answer("Выберите раздел:", reply_markup = main_menu())
@@ -441,6 +574,7 @@ async def fallback(message:Message):
 async def main():
     if not ADMIN_IDS:
         print("[!] TELEGRAM_ADMIN_IDS is empty: nobody can use the bot. Message it to see your ID.")
+    await migrate_partners_tables()   # the bot may start before the API
     bot = Bot(token = TELEGRAM_BOT_TOKEN, default = DefaultBotProperties(parse_mode = "HTML"))
     print("[+] BOT STARTED")
     await dp.start_polling(bot)
